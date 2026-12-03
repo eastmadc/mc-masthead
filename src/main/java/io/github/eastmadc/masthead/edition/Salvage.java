@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /**
  * The last try before the plain edition (without it, one bad number could ship a stats table). When the
  * rewrites still fail the fact check, the sentences that fail it on their own are cut from their paragraph or list item (the whole
- * item goes only when none of it passes, or its tags cross a sentence), and the rest is checked again as a whole by the same full
+ * item goes only when none of it passes, or its tags cross a sentence; a failing table row always goes whole), and the rest is checked again as a whole by the same full
  * gate. A paper comes back only if it then passes every check, keeps its headline, touches at most MAX_DROPS items, keeps at least
  * 3/4 of its words and leaves no section empty but the construction one. Otherwise null, and the plain edition runs as before.
  * (Dropping whole items would delete a one-paragraph owner's desk over one bad sentence.)
@@ -20,7 +20,9 @@ public final class Salvage {
     private Salvage() {}
 
     static final int MAX_DROPS = 4;
-    private static final Pattern BLOCK = Pattern.compile("(?is)<(p|li)\\b[^>]*>.*?</\\1>");
+    private static final Pattern BLOCK = Pattern.compile("(?is)<(p|li|tr)\\b[^>]*>.*?</\\1>");
+    /** A table with no data row left (every row cut): it goes too. */
+    private static final Pattern EMPTY_TABLE = Pattern.compile("(?is)<table\\b[^>]*>(?:(?!<td\\b|</table>).)*</table>");
     private static final Pattern H3 = Pattern.compile("(?is)<h3\\b[^>]*>.*?</h3>");
     private static final Pattern H2 = Pattern.compile("(?is)<h2\\b[^>]*>.*?</h2>");
 
@@ -38,16 +40,17 @@ public final class Salvage {
             if (FactCheck.problems(facts, head + m.group(), date, s).isEmpty()) out.append(m.group());
             else {
                 if (++drops > MAX_DROPS) return null;
-                out.append(cut(facts, head, m.group(), m.group(1), date, s));
+                if (!m.group(1).equalsIgnoreCase("tr")) out.append(cut(facts, head, m.group(), m.group(1), date, s));   // a table row goes whole
             }
             last = m.end();
         }
         out.append(draft.substring(last));
         if (drops == 0) return null;   // the problem is spread over the page, not in one item
-        String kept = out.toString().replaceAll("(?is)<(ul|ol)\\b[^>]*>\\s*</\\1>", "");
+        String kept = EMPTY_TABLE.matcher(out.toString().replaceAll("(?is)<(ul|ol)\\b[^>]*>\\s*</\\1>", "")).replaceAll("");
         Matcher empty = EMPTY_H3.matcher(kept);   // a section left empty: only the construction one may go
-        String cons = s == null || s.construction() == null ? null : s.construction().title();
-        while (empty.find()) if (cons == null || !Py.stripTags(empty.group(), " ").contains(cons)) return null;
+        // the heading found as ConstructionGate.section finds it ("&amp;" or "&", any case)
+        String cons = s == null || s.construction() == null ? "" : ConstructionWords.normalizeHeading(s.construction().title());
+        while (empty.find()) if (cons.isEmpty() || !ConstructionWords.normalizeHeading(Py.stripTags(empty.group(), " ")).contains(cons)) return null;
         kept = EMPTY_H3.matcher(kept).replaceAll("");
         if (words(kept) * 4 < words(draft) * 3 || !FactCheck.problems(facts, kept, date, s).isEmpty()) return null;
         return kept;

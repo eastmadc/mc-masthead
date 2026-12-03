@@ -394,6 +394,13 @@ public final class FactCheck {
      * barrels and a chest of his"); any other gendered pronoun next to a player's name is a guess.
      */
     static List<String> genderProblems(Settings s, String text, java.util.Collection<String> names) {
+        List<String> out = new ArrayList<>();
+        for (String h : genderHits(s, "", text, names)) out.add("gender (\"" + h + "\")");
+        return out;
+    }
+
+    /** The pronouns genderProblems flags in text; prev = the sentence just before text ("" for none), where the owner may be named. */
+    private static TreeSet<String> genderHits(Settings s, String prev, String text, java.util.Collection<String> names) {
         String owner = StylePrompt.hasOwner(s) ? StylePrompt.owner(s) : null;
         Set<String> ownerP = owner == null || s.owner().they() ? Set.of()
                 : s.owner().pronoun().equals("he") ? Set.of("he", "him", "his", "himself") : Set.of("she", "her", "hers", "herself");
@@ -404,7 +411,7 @@ public final class FactCheck {
             List<String> named = WordGate.namesExact(sn, names);
             if (named.isEmpty()) continue;
             boolean ownerNear = owner != null && (named.stream().anyMatch(n -> n.equalsIgnoreCase(owner))
-                    || (i > 0 && WordGate.namesExact(all.get(i - 1), names).stream().anyMatch(n -> n.equalsIgnoreCase(owner))));
+                    || WordGate.namesExact(i > 0 ? all.get(i - 1) : prev, names).stream().anyMatch(n -> n.equalsIgnoreCase(owner)));
             Set<String> keys = new HashSet<>();
             for (String n : named) { keys.add(WordGate.nameKey(n)); keys.add(WordGate.nameKey(n).replace("_", "")); }
             // "Sol_Dig won, and a hen handed over her own egg": the pronoun is the animal's only in a clause that names no player
@@ -417,9 +424,7 @@ public final class FactCheck {
                 }
             }
         }
-        List<String> out = new ArrayList<>();
-        for (String h : hit) out.add("gender (\"" + h + "\")");
-        return out;
+        return hit;
     }
 
     /** A word that says a person is a man, a woman, a boy, a girl or a guy ("adult" and "kid" are the family check's). Compounds pass: Enderman, Pac-Man, man-made. */
@@ -440,6 +445,105 @@ public final class FactCheck {
         List<String> out = new ArrayList<>();
         for (String h : hit) out.add("gender (\"" + h + "\")");
         return out;
+    }
+
+    /** he and she are not here: a "they" needs its verb changed too ("they goes", "they really likes"), so those go to the rewrite. */
+    private static final Map<String, String> NEUTRAL = Map.ofEntries(Map.entry("him", "them"),
+            Map.entry("his", "their"), Map.entry("hers", "theirs"), Map.entry("himself", "themselves"), Map.entry("herself", "themselves"),
+            Map.entry("man", "player"), Map.entry("woman", "player"), Map.entry("guy", "player"), Map.entry("boy", "player"), Map.entry("girl", "player"),
+            Map.entry("gentleman", "player"), Map.entry("lady", "player"), Map.entry("men", "players"), Map.entry("women", "players"),
+            Map.entry("guys", "players"), Map.entry("boys", "players"), Map.entry("girls", "players"), Map.entry("gentlemen", "players"), Map.entry("ladies", "players"));
+
+    private static final List<List<String>> PRONOUN_SETS = List.of(List.of("he", "him", "his", "himself"), List.of("she", "her", "hers", "herself"));
+    private static final Pattern TAG = Pattern.compile("<[^>]*>");
+
+    /**
+     * The draft with the words the two gender checks flag swapped for their/them or "player", so one word never costs the paper
+     * (2026-11-29). Sentence by sentence, through the checks themselves: a word changes only in a sentence where they
+     * flag it, so an idiom ("no man's land"), the owner's own pronoun and a player's name stay as written, and a tag never
+     * changes. A sentence with no player right after a flagged pronoun takes its set along ("their pickaxe. The cows gave
+     * them one"); every set guessed on the page carries on to the sentences with no player, except the owner's own set right
+     * after the owner is named. A he, she or her to change, or a "his" before punctuation ("was his."), means the draft
+     * comes back as written: the check then sends it to the rewrite, so a page is never half-swapped ("their pickaxe.
+     * Kai_Ore cried. He goes") or wrong ("they goes", "was their").
+     * The checks still run after it as the backstop.
+     * shortcut: a paper title in a flagged sentence is swapped too ("Man of the Day"); keep titles if an owner ever names one so.
+     */
+    public static String neutral(JsonObject data, String html, Settings s) {
+        if (s == null || html == null || html.isBlank()) return html;
+        List<String> names = new ArrayList<>();
+        for (String n : PyJson.objOf(data, "season_totals").keySet()) if (Py.isName(n)) names.add(n);
+        String page = HtmlClean.checkText(HtmlClean.clean(html));
+        if (genderProblems(s, page, names).isEmpty() && personProblems(s, data, Lexicon.withoutTitles(s, page), names).isEmpty()) return html;
+        List<String> sorted = new ArrayList<>(names);
+        sorted.sort((a, b) -> Integer.compare(b.length(), a.length()));
+        StringBuilder nm = new StringBuilder();
+        for (String n : sorted) nm.append("|").append(Pattern.quote(n));
+        // names, and the idioms the person check lets through, stay as written
+        Pattern kept = Pattern.compile(NOT_PERSON.pattern() + (nm.length() == 0 ? "" : "|(?<![A-Za-z0-9_])(?:" + nm.substring(1) + ")(?![A-Za-z0-9_])"),
+                Pattern.CASE_INSENSITIVE);
+        // every tag blanked to spaces of its own length: the page splits into the checks' sentences at the same places
+        String view = TAG.matcher(html).replaceAll(t -> " ".repeat(t.group().length()));
+        StringBuilder out = new StringBuilder();
+        int at = 0;
+        String prev = "";
+        Set<String> carry = new HashSet<>();   // every pronoun set guessed so far on the page: it carries to sentences with no player
+        String owner = StylePrompt.hasOwner(s) ? StylePrompt.owner(s) : null;
+        Set<String> ownerP = owner == null || s.owner().they() ? Set.of()
+                : s.owner().pronoun().equals("he") ? Set.of("he", "him", "his", "himself") : Set.of("she", "her", "hers", "herself");
+        for (String sn : WordGate.sentences(view)) {
+            int from = view.indexOf(sn, at);
+            String piece = html.substring(from, from + sn.length()), text = HtmlClean.checkText(HtmlClean.clean(piece));
+            Set<String> hit = genderHits(s, prev, text, names);
+            for (String p : personProblems(s, data, Lexicon.withoutTitles(s, text), names)) hit.add(p.substring("gender (\"".length(), p.length() - 2));
+            if (WordGate.namesExact(text, names).isEmpty()) {   // "Kai_Ore lost his pick. Kai_Ore cried. He goes": still a guess about the player
+                Set<String> c = new HashSet<>(carry);
+                if (owner != null && !WordGate.namesExact(prev, List.of(owner)).isEmpty()) c.removeAll(ownerP);   // "Rex_Owner rebuilt spawn. He says hi."
+                hit.addAll(c);
+            } else for (List<String> set : PRONOUN_SETS) if (set.stream().anyMatch(hit::contains)) carry.addAll(set);
+            List<String> toks = WordGate.rawTokens(text);
+            if (hit.stream().anyMatch(h -> (h.equals("he") || h.equals("she") || h.equals("her")) && toks.contains(h))) return html;   // her: them or their is a guess
+            if (hit.contains("his") && HIS_ALONE.matcher(text).find()) return html;   // "the pick was his": theirs, a guess
+            hit.retainAll(NEUTRAL.keySet());
+            out.append(html, at, from).append(hit.isEmpty() ? piece : swapPiece(piece, hit, kept));
+            at = from + sn.length();
+            List<String> done = WordGate.sentences(text);
+            if (!done.isEmpty()) prev = done.get(done.size() - 1);
+        }
+        return out.append(html.substring(at)).toString();
+    }
+
+    private static final Pattern HIS_ALONE = Pattern.compile("(?i)\\bhis\\b(?=\\s*(?:[.,;:!?)\\]]|$))");   // "was his." = theirs; "his 64 diamonds" is fine
+
+    /** The piece with the hit words swapped between its tags (entities read as the letters they are). */
+    private static String swapPiece(String piece, Set<String> hit, Pattern kept) {
+        Pattern word = Pattern.compile("(?i)(?<![\\w-])(" + String.join("|", hit) + ")(?![\\w-])");
+        StringBuilder out = new StringBuilder();
+        Matcher tag = TAG.matcher(piece);
+        int last = 0;
+        while (true) {
+            boolean more = tag.find();
+            String raw = piece.substring(last, more ? tag.start() : piece.length()), text = Py.unescape(raw), done = swap(text, word, kept);
+            out.append(done.equals(text) ? raw : Py.escape(done, false));
+            if (!more) return out.toString();
+            out.append(tag.group());
+            last = tag.end();
+        }
+    }
+
+    private static String swap(String text, Pattern word, Pattern kept) {
+        List<java.util.regex.MatchResult> keep = kept.matcher(text).results().toList();
+        Matcher m = word.matcher(text);
+        StringBuilder b = new StringBuilder();
+        while (m.find()) {
+            if (keep.stream().anyMatch(k -> m.start() < k.end() && k.start() < m.end())) continue;
+            String w = m.group(1), low = w.toLowerCase(Locale.ROOT);
+            String r = NEUTRAL.get(low);
+            if (Character.isUpperCase(w.charAt(0))) r = Character.toUpperCase(r.charAt(0)) + r.substring(1);
+            m.appendReplacement(b, Matcher.quoteReplacement(r));
+        }
+        m.appendTail(b);
+        return b.toString();
     }
 
     /**

@@ -24,6 +24,11 @@ public final class Levels {
      * unreadable file names nobody. /news build forget makes a player private there at once.
      */
     public static BiPredicate<String, String> nameable(Path dataFolder, Settings.Construction c) {
+        return nameable(dataFolder, c, "\uffff");
+    }
+
+    /** As above, and the notice came before graceEnd (the day to say no first), as for a build story. A tip may credit only these. */
+    public static BiPredicate<String, String> nameable(Path dataFolder, Settings.Construction c, String graceEnd) {
         Prefs p;
         try {
             Path f = dataFolder.resolve("construction").resolve("players.json");
@@ -33,7 +38,7 @@ public final class Levels {
         }
         return (u, n) -> {
             Prefs.P pp = u == null ? null : p.players.get(u);
-            return pp != null && pp.noticed != null && "public".equals(level(pp.level, n, c));
+            return pp != null && pp.noticed != null && pp.noticed.compareTo(graceEnd) < 0 && "public".equals(level(pp.level, n, c));
         };
     }
 }

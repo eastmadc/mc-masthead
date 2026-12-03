@@ -30,7 +30,8 @@ theme, for example *The Daily Cluck*, "a small-town paper for a town that takes 
   stats, open to anyone with the link; `owner.hours-ok: false` keeps the hours off it.
 - **Letters to the Editor**: players write in with `/letter` (a pop-up form); an AI editor picks the best, trims, and answers.
   Players can also send news tips to the editor. Selected tips run anonymously in this section as unconfirmed reader
-  reports, separate from the automatic Police Blotter.
+  reports, separate from the automatic Police Blotter. One exception: with construction news on, a tip that credits the
+  sender's own build ("Joint build credit: A and B") may print those names, if construction news may name every one of them.
 - **Player stat cards** on the web page, and `/stats` in game.
 
 ## Safety, by design
@@ -61,7 +62,7 @@ Custom names on mobs and weapons stay out of the paper: a mob's name tag and a r
 plain type ("slain by Zombie"). The plain edition goes through the same word filter as the AI one.
 
 Player letters never reach the main writer. A separate AI "editor desk" decides what runs, and the plugin then checks
-each pick: a quote must be the player's exact words (or their beginning, cut at a word), tips may not name any player,
+each pick: a quote must be the player's exact words (or their beginning, cut at a word), tips may not name any player (except a sender's build credit, above),
 a letter or tip that gives real-life details in the usual words (an age, a school, a real name, where the writer
 lives, a birthday, a social media name), in the player's text or in the editor's answer, is not printed, and large
 numeric values are checked against the data. Other wordings of real-life details are left to the AI editor, which is

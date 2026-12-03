@@ -232,7 +232,7 @@ public final class FeaturesTest {
 
     // ------------------------------------------------------------ the kinds list
     static void kinds() {
-        t(Kinds.ALL.size() == 59 && Set.copyOf(Kinds.ALL).size() == 59, "59 kinds, no repeats");
+        t(Kinds.ALL.size() == 60 && Set.copyOf(Kinds.ALL).size() == 60, "60 kinds (castle added 2026-11-29), no repeats");
         for (String old : List.of("house", "base", "storage", "tower", "farm", "auto_farm", "slime_farm", "mob_farm", "iron_farm", "trading_hall", "villager_breeder",
                 "animal_pen", "bee_farm", "garden", "redstone", "bridge", "road", "wall", "item_collector", "decoration"))
             t(Kinds.ALL.contains(old), "an alpha.20 kind stays valid: " + old);

@@ -14,7 +14,7 @@ public final class Kinds {
     public static final int LIST = 3;
 
     /** Every kind that may print, be filed (/news build kind) or come from the AI. Never "build" or "structure". */
-    public static final List<String> ALL = List.of("house", "base", "storage", "tower", "library", "greenhouse", "enchanting_room", "brewing_room",
+    public static final List<String> ALL = List.of("house", "base", "storage", "tower", "castle", "library", "greenhouse", "enchanting_room", "brewing_room",
             "smelter", "trading_hall", "villager_breeder", "nether_portal", "bridge", "road", "rail_line", "wall", "garden", "decoration", "redstone",
             "item_collector", "farm", "auto_farm", "wheat_farm", "carrot_farm", "potato_farm", "melon_farm", "pumpkin_farm", "sugar_cane_farm",
             "cactus_farm", "bamboo_farm", "kelp_farm", "tree_farm", "mushroom_farm", "flower_farm", "berry_farm", "nether_wart_farm", "bonemeal_farm",
@@ -109,6 +109,7 @@ public final class Kinds {
         p.put("greenhouse", "farm");
         p.put("nether_portal", "decoration");
         p.put("lighthouse", "tower");
+        p.put("castle", "house");
         p.put("ship", "decoration");
         p.put("rail_line", "road");
         for (String k : List.of("wheat_farm", "carrot_farm", "potato_farm", "tree_farm", "mushroom_farm", "berry_farm", "nether_wart_farm", "bee_farm"))

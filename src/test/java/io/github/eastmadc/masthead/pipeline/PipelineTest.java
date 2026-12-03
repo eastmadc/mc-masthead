@@ -65,6 +65,8 @@ public final class PipelineTest {
         publicationFailure(root.resolve("o"));
         kindsGate();
         surveyPage(root.resolve("p"));
+        lastTries(root.resolve("r"));
+        droppedSection(root.resolve("s"));
         System.out.println("PipelineTest PASS (" + checks + " checks)");
     }
 
@@ -497,7 +499,7 @@ public final class PipelineTest {
                 && sb.construction().forgetAfterDays() == 90 && sb.construction().optedIn().size() >= 9, "example preset: practice run, opt-in list, 90 days");
         // shipped files (build/classes holds the resources)
         String py = new String(PipelineTest.class.getResourceAsStream("/plugin.yml").readAllBytes(), StandardCharsets.UTF_8);
-        check(py.matches("(?s).*version: '1\\.0\\.2(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.0.2, 1.0.2-alpha.N, 1.0.2-beta.N or 1.0.2-rc.N (R14)");
+        check(py.matches("(?s).*version: '1\\.0\\.3(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.0.3, 1.0.3-alpha.N, 1.0.3-beta.N or 1.0.3-rc.N (R14)");
         check(py.contains("authors: [eastmadc]"), "plugin.yml author is the handle, not a real name (R5)");
         String page = io.github.eastmadc.masthead.edition.Pages.index(load(""), new com.google.gson.JsonObject(), "", List.of(), java.time.LocalDate.of(2026, 11, 5), true);
         check(!page.contains("googleapis") && !page.contains("gstatic") && page.contains("Written by an AI"), "the page loads nothing from other websites and says it is AI-written (R7, R11)");
@@ -923,6 +925,99 @@ public final class PipelineTest {
         check(notes.contains("style: \\\"not a X, that's a Y\\\" (more than once)") && !notes.contains("draft needed fixing"), "the style problem is noted as style: " + notes);
         check(users.stream().noneMatch(u -> u.contains("PREVIOUS DRAFT")), "no rewrite note was sent");
         check(Files.readString(w.data.resolve("editions/" + DAY + ".html")).contains("that's a residency"), "the first draft is the paper");
+    }
+
+    // ------------------------------------------------------------ 1.0.3: one word or one build line never costs the paper
+    // Each piece of EditionJob's wiring has its own case: the swap on the first draft, the swap on a rewrite, and the last try
+    // that keeps the paper without its construction section.
+    static void lastTries(Path root) throws Exception {
+        String base = "<h2>The Test Post</h2><h3>Front page</h3><p>Alice_1 logged in and did a few things today, and the cows are nervous about it all.</p>";
+        String his = "<p>Bob_22 dug a long tunnel with his pickaxe.</p>", their = "<p>Bob_22 dug a long tunnel with their pickaxe.</p>";
+        String[] r = lastTry(root.resolve("first"), false, base + his, base + his);
+        check(r[0].startsWith("AI") && r[3].equals("1") && r[1].contains(their) && !r[1].contains("his pickaxe")
+                && r[2].contains("gender words swapped for they/them") && !r[2].contains("draft needed fixing"),
+                "a guessed gender in the first draft is swapped, no rewrite: " + r[0] + " after " + r[3] + " drafts, notes " + r[2]);
+        r = lastTry(root.resolve("rewrite"), false, base + "<p>Bob_22 logged off at noon.</p>", base + his);
+        check(r[0].startsWith("AI") && r[3].equals("2") && r[1].contains(their) && !r[1].contains("at noon"),
+                "a guessed gender in a rewrite is swapped too: " + r[0] + " after " + r[3] + " drafts, notes " + r[2]);
+        // a build line outside any paragraph: Salvage cannot cut it, and the rewrites keep it
+        String bad = base + "<h3>Planning &amp; Zoning</h3>Bob_22's tower went up at 120 64 -300.";
+        r = lastTry(root.resolve("construction"), true, bad, bad);
+        check(r[0].startsWith("AI") && r[3].equals("3") && r[1].contains("Alice_1 logged in and did a few things today") && !r[1].contains("Zoning")
+                && !r[1].contains("120 64") && r[2].contains("dropped the lines with problems"),
+                "a construction line that cannot be fixed costs only its section: " + r[0] + " after " + r[3] + " drafts, notes " + r[2]);
+    }
+
+    // ------------------------------------------------------------ 1.0.3 review: a kept paper without its build stories
+    // When the kept AI paper has no construction section (dropped whole, emptied by the last-try cut, or a story cut out of it, which
+    // then drops the whole section), the run tells construction news, so the fold's record of the day's stories is undone.
+    static void droppedSection(Path root) throws Exception {
+        // long enough that the last-try cut of one build story keeps 3/4 of the words (Salvage itself runs, not only the bare fallback)
+        String base = "<h2>The Test Post</h2><h3>Front page</h3><p>Alice_1 logged in and did a few things today, and the cows are nervous about it all.</p>"
+                + "<p>Bob_22 spent the afternoon fishing by the river and caught enough fish to feed the whole town for a week, then went home happy and tired.</p>"
+                + "<p>The weather stayed mild all day, the chickens kept to themselves, and nobody fell into the lava pit behind the old mill this time.</p>"
+                + "<h3>Planning &amp; Zoning</h3>";
+        String ribbon = "<p>Permit #3: Bob_22 cut the ribbon on a castle.</p>", other = "<p>Permit #4: Bob_22 filed for a house.</p>";
+        String bad = "<p>Permit #3: Bob_22 cut the ribbon on a castle at 120 64 -300.</p>";
+        String[] r = withBuilds(root.resolve("printed"), base + ribbon + other);
+        check(r[0].startsWith("AI") && r[1].contains("cut the ribbon") && r[2].equals("[]") && !r[3].contains("draft needed fixing"),
+                "a printed section: nothing undone: " + r[0] + " " + r[2] + " " + r[3]);
+        r = withBuilds(root.resolve("only"), base + bad);
+        check(r[0].startsWith("AI") && !r[1].contains("Zoning") && !r[1].contains("120 64") && r[2].equals("[" + DAY + "]"),
+                "the only build story cut: the section is gone and the day's stories wait: " + r[0] + " " + r[2] + " " + r[3]);
+        r = withBuilds(root.resolve("partial"), base + bad + other);
+        check(r[0].startsWith("AI") && !r[1].contains("Zoning") && !r[1].contains("filed for a house") && r[2].equals("[" + DAY + "]"),
+                "one of two build stories cut: the whole section goes and the day's stories wait: " + r[0] + " " + r[2] + " " + r[3]);
+    }
+
+    /** A published paper with construction news (a stand-in for the fold: two stories) and a writer that always answers paper. */
+    static String[] withBuilds(Path root, String paper) throws Exception {
+        World w = new World(root, false);
+        Settings d = w.settings(true, true, true);
+        Settings s = new Settings(d.paper(), d.tone(), d.owner(), d.privacy(), d.schedule(), d.writer(), d.web(),
+                new Settings.Features(true, true, false, true, 3, "", false, true), d.alerts());
+        Path out = Files.createDirectories(root.resolve("fold")).resolve(DAY + ".json");
+        Files.writeString(out, "{\"version\":1,\"construction\":{\"opening\":false,\"entries\":["
+                + "{\"tag\":\"ribbon\",\"permit\":3,\"builders\":[\"Bob_22\"],\"kind\":\"castle\",\"day\":4,\"blocks_total\":500,\"angle\":\"day\"},"
+                + "{\"tag\":\"permit\",\"permit\":4,\"builders\":[\"Bob_22\"],\"kind\":\"house\",\"day\":1,\"blocks_total\":90,\"angle\":\"day\"}]}}");
+        List<LocalDate> unprinted = new ArrayList<>();
+        Writer writer = new Writer() {
+            @Override public String name() { return "builds"; }
+            @Override public String write(String system, String user, Duration timeout) {
+                return system.contains("Players mailed the letters") ? "{\"printed\": [], \"held\": [], \"concern\": []}" : paper;
+            }
+        };
+        Logs logs = new Logs();
+        Rec push = new Rec(true, false);
+        EditionJob job = new EditionJob(w.data, () -> s, logs.logger, x -> writer, a -> push, new Concerns(w.data, logs.logger, a -> push), w.live, w.root);
+        job.builds = new EditionJob.Builds() {
+            public Path analyze(Settings x, LocalDate date, boolean publish, List<String> notes, Writer kinds) { return out; }
+            public void unprinted(LocalDate date) { unprinted.add(date); }
+        };
+        String res = job.run(DAY, true);
+        String notes = JsonParser.parseString(Files.readString(w.data.resolve("last-edition.json"))).getAsJsonObject().get("notes").toString();
+        return new String[]{res, Files.readString(w.data.resolve("editions/" + DAY + ".html")), unprinted.toString(), notes};
+    }
+
+    /** One published paper whose writer answers first, then again for each rewrite. {result, edition, notes, paper drafts}. */
+    static String[] lastTry(Path root, boolean construction, String first, String again) throws Exception {
+        World w = new World(root, false);
+        Settings d = w.settings(true, true, true);
+        Settings s = !construction ? d : new Settings(d.paper(), d.tone(), d.owner(), d.privacy(), d.schedule(), d.writer(), d.web(),
+                new Settings.Features(true, true, false, true, 3, "", false, true), d.alerts());
+        int[] drafts = {0};
+        Writer writer = new Writer() {
+            @Override public String name() { return "last-try"; }
+            @Override public String write(String system, String user, Duration timeout) {
+                if (system.contains("Players mailed the letters")) return "{\"printed\": [], \"held\": [], \"concern\": []}";
+                return drafts[0]++ == 0 ? first : again;
+            }
+        };
+        Logs logs = new Logs();
+        Rec push = new Rec(true, false);
+        String r = new EditionJob(w.data, () -> s, logs.logger, x -> writer, a -> push, new Concerns(w.data, logs.logger, a -> push), w.live, w.root).run(DAY, true);
+        String notes = JsonParser.parseString(Files.readString(w.data.resolve("last-edition.json"))).getAsJsonObject().get("notes").toString();
+        return new String[]{r, Files.readString(w.data.resolve("editions/" + DAY + ".html")), notes, String.valueOf(drafts[0])};
     }
 
     // ------------------------------------------------------------ 1A.6 (T13) state.yml: read once, kept in memory, saved safely

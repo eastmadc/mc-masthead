@@ -423,7 +423,7 @@ public final class Pages {
 
     /** The Town Survey's groups, in page order; a kind in none of them is a landmark. */
     static final List<Map.Entry<String, List<String>>> SURVEY_GROUPS = List.of(
-            Map.entry("Homes & bases", List.of("house", "base", "tower")),
+            Map.entry("Homes & bases", List.of("house", "base", "tower", "castle")),
             Map.entry("Farms", List.of("farm", "auto_farm", "greenhouse", "wheat_farm", "carrot_farm", "potato_farm", "melon_farm", "pumpkin_farm",
                     "sugar_cane_farm", "cactus_farm", "bamboo_farm", "kelp_farm", "tree_farm", "mushroom_farm", "flower_farm", "berry_farm",
                     "nether_wart_farm", "bonemeal_farm", "chicken_farm", "cow_farm", "wool_farm", "animal_pen", "bee_farm", "fishing_farm")),

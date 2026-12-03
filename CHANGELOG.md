@@ -2,6 +2,41 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.0.3
+
+Added
+- An owner's import of build credit can be marked `"apart": true` in the raw construction file. Its blocks then form a
+  build of their own, for good, instead of joining a neighbouring one, taking along the 4-block cubes it builds in (a console-built
+  keep next to a shared base).
+- A new build kind: castle.
+- An owner's import may date a build name (`"d"` in the request); it then prints from that date instead of waiting a paper.
+
+Fixed
+- A Sunday paper whose Permit tracker listed a mushroom farm, nether portal or nether wart farm was always refused,
+  so the whole paper fell back to the plain one. The tracker's build names now pass like the day's stories do.
+- A guessed "his", "him" or "man", "guy", "girl" and the like is swapped for their/them or "player" instead of
+  sending the paper back, only in the sentence that guessed. A guessed he, she or her still sends the paper back for a
+  rewrite (the verb or the "them"/"their" would be a guess).
+- One bad line no longer costs the whole paper as easily: outside the construction section a bad table row is cut on
+  its own, and as a last try the paper is kept without its construction section.
+- Builds that shared one permit number (the opening's Town Survey grouped them) now get one number each; the one printed
+  most, then the biggest, keeps it. The Permit tracker showed "Permit #4" twice.
+- A ribbon-cutting award said "after 1 days of building".
+- A paper kept without its construction section (dropped, cut, or never written) no longer counts the day's
+  construction stories as printed: the ribbon-cutting, demolition and rebuild stories wait for the next paper.
+  Known limits: a brand-new build's permit number stays, so its "new permit" story is lost that day; and an opening
+  paper that loses its section is not opened again (its Town Survey page stays and keeps following privacy choices).
+
+Changed
+- A tip that credits its sender's own work ("Joint build credit: A and B", sent by A) may print the names it gives,
+  when construction news is on and may name every one of them. The names must stand only in that one credit list, and
+  besides them the tip and the printed reply may hold only plain credit words, a date, and the name of a build the
+  sender built with them ("A reader credits A and B for Hilltop Keep."). Any other tip still names no one.
+- The owner's building check for big damage with no player on record now says what did it (burned, TNT, a wither, or a
+  bed, respawn anchor, end crystal or ghast) and which build (permit number and every builder). It said "burned or
+  blown up, cause unknown" and named one builder. Where it happened (the 4-block spot that lost most) goes only in the
+  private alerts file (`construction/alerts/DATE.json`, "where"): never in a push, and never for a secret build.
+
 ## 1.0.2
 
 Fixed

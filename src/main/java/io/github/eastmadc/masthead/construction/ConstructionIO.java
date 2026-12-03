@@ -487,6 +487,18 @@ final class ConstructionIO {
         if (pj != null) write(f(playersName), prefs.write());
     }
 
+    /** The paper for date went out without its construction section: its stories were not printed (Projector.unprint). */
+    void unprinted(LocalDate date) throws IOException {
+        String sj = read(f("sites.json")), pj = read(f("players.json"));
+        if (sj == null || pj == null || SiteIndex.version(sj) != SiteIndex.VERSION || SiteIndex.version(pj) != Prefs.VERSION) return;
+        SiteIndex idx = SiteIndex.read(sj);
+        if (!date.toString().equals(idx.lastEdition)) return;   // that day's fold saved nothing (skipped), or a later one ran
+        Prefs prefs = Prefs.read(pj);
+        Projector.unprint(idx, prefs, date.toString());
+        write(f("sites.json"), idx.write());
+        write(f("players.json"), prefs.write());
+    }
+
     /** Overwrites a player's lines with spaces of the same length; a loss line caused by their TNT becomes "by":null. */
     private static void blank(Path f, String uuid, boolean requests) throws IOException {
         if (!Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS)) return;

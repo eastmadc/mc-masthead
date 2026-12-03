@@ -79,6 +79,7 @@ public final class EditionJob {
     private volatile java.util.function.Consumer<LocalDate> onPublished = d -> { };
     private WebServer web;
     private volatile Construction construction;   // null = no construction news (and in tests)
+    volatile Builds builds;                        // what run() uses of it (null: none)
 
     public EditionJob(JavaPlugin plugin, Supplier<Settings> settings, InGame game, Concerns concerns) {
         this.plugin = plugin;
@@ -141,7 +142,19 @@ public final class EditionJob {
     public void stop() { stopWeb(); }
 
     /** Construction news: the fold runs inside each edition. */
-    public void construction(Construction c) { construction = c; }
+    public void construction(Construction c) {
+        construction = c;
+        builds = c == null ? null : new Builds() {
+            public Path analyze(Settings s, LocalDate d, boolean publish, List<String> notes, Writer kinds) { return c.analyze(s, d, publish, notes, kinds); }
+            public void unprinted(LocalDate d) { c.unprinted(d); }
+        };
+    }
+
+    /** What a run asks of construction news: the plugin's {@link Construction}, or a test's stand-in (no server). */
+    interface Builds {
+        Path analyze(Settings s, LocalDate date, boolean publish, List<String> notes, Writer kinds);
+        void unprinted(LocalDate date);
+    }
 
     /**
      * Called the moment a day's paper is published (before the alerts and clean-up), so the day is marked done even if
@@ -224,9 +237,9 @@ public final class EditionJob {
             //     because the kinds desk asks it to name the builds before the fold.
             w = plainBecause != null ? new NoWriter() : writer(s);
             if (!(w instanceof NoWriter)) log.info("Writing today's edition (writer " + s.writer().mode() + "); this can take a few minutes.");
-            Construction cn = construction;
+            Builds cn = builds;
             Settings fs = s;
-            Writer kw = kindsWriter(s, w, publish, construction != null, () -> spend(fs).low(), notes);
+            Writer kw = kindsWriter(s, w, publish, cn != null, () -> spend(fs).low(), notes);
             long k0 = kw == null ? 0 : nanoTime.getAsLong();
             Path cons = cn == null ? null : cn.analyze(s, date, publish, notes, kw);
             long kindsWait = kw == null ? 0 : Math.max(0, nanoTime.getAsLong() - k0);   // the kinds call and its folds: never held against the editor desk
@@ -247,6 +260,9 @@ public final class EditionJob {
                     long p0 = nanoTime.getAsLong();
                     try { draft = w.writePaper(system, user, timeout); }
                     finally { batchWait = Math.max(0, nanoTime.getAsLong() - p0); }
+                    String raw = draft;
+                    draft = FactCheck.neutral(facts, draft, s);   // a guessed gender is swapped for they/them, never a reason to refuse
+                    if (draft != null && !draft.equals(raw)) notes.add("gender words swapped for they/them");
                     List<String> problems = FactCheck.problems(facts, draft, date, s);
                     if (!problems.isEmpty()) {
                         notes.add("draft needed fixing (" + FactCheck.line(problems) + ")");
@@ -257,7 +273,7 @@ public final class EditionJob {
                         try {
                             for (int t = 0; t < 2 && !again.isEmpty(); t++) {
                                 String note = t == 0 ? fix : fix.replace(FactCheck.line(problems), seen);
-                                second = w.write(system, user + note, timeout);
+                                second = FactCheck.neutral(facts, w.write(system, user + note, timeout), s);
                                 again = FactCheck.problems(facts, second, date, s);
                                 if (!again.isEmpty()) seen = seen + "; " + FactCheck.line(again);
                             }
@@ -269,8 +285,18 @@ public final class EditionJob {
                         if (again.isEmpty()) draft = second;
                         else if (kept != null) { draft = kept; notes.add("construction section dropped (" + ConstructionGate.words(again) + ")"); }
                         else {   // last try: cut the sentences that fail on their own, if the rest then passes the whole check
-                            String saved = second == null ? null : Salvage.drop(facts, second, date, s);
-                            if (saved == null) saved = Salvage.drop(facts, draft, date, s);
+                            String saved = null;
+                            for (String d : new String[]{second, draft}) {   // a cut inside the construction section: the whole section goes (below)
+                                String cut = saved == null ? Salvage.drop(facts, d, date, s) : null;
+                                if (cut != null && ConstructionGate.sectionKept(s, d, cut)) saved = cut;
+                            }
+                            // still nothing: the same without the construction section, so a build line never costs the whole paper
+                            if (ConstructionGate.on(s)) for (String d : new String[]{second, draft}) {
+                                if (saved != null || d == null) continue;
+                                String bare = ConstructionGate.dropSection(d, s.construction().title());
+                                if (bare.equals(d)) continue;
+                                saved = FactCheck.problems(facts, bare, date, s).isEmpty() ? bare : Salvage.drop(facts, bare, date, s);
+                            }
                             if (saved != null) { draft = saved; notes.add("rewrites still off (" + FactCheck.line(again) + "); dropped the lines with problems"); }
                             else { notes.add("rewrites still off (" + FactCheck.line(again) + "); plain edition"); draft = null; }
                         }
@@ -339,6 +365,8 @@ public final class EditionJob {
             catch (RuntimeException e) { log.warning("could not mark the day done: " + Attempts.reason(e)); }
             try { afterPublish.run(); }
             catch (RuntimeException e) { log.warning("in-game refresh failed: " + Attempts.reason(e)); }
+            // the kept AI paper has no construction section: its stories wait for the next paper (a plain edition prints them)
+            if (r.usedAi() && cn != null && ConstructionGate.storiesLeftOut(s, facts, draft)) cn.unprinted(date);
             try { bookkeeping(s, date, facts, r); }
             catch (IOException | RuntimeException e) {
                 log.warning("mailbag bookkeeping failed: " + Attempts.reason(e));

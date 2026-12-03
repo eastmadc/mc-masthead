@@ -24,10 +24,16 @@ final class RawLine {
 
     /**
      * A parsed raw line. d = net per (class, sub-cube), 3 x 64. g = natural ground broken per sub-cube (64). agc =
-     * against-cubes as [cx, sy, cz, sub-cube].
+     * against-cubes as [cx, sy, cz, sub-cube]. apart = an owner's import ("apart": true, never written by the recorder): the cubes
+     * it starts form a build of their own, never joined to a neighbouring one (a console-built keep next to a shared base).
      */
     record Line(char k, UUID player, String name, UUID world, int cx, int sy, int cz, int pl, int br, int y0, int y1, int air, int wb,
-                int ag, List<int[]> agc, int[] d, Map<String, Integer> m, String cause, UUID by, int[] g, List<Prod> f) {}
+                int ag, List<int[]> agc, int[] d, Map<String, Integer> m, String cause, UUID by, int[] g, List<Prod> f, boolean apart) {
+        Line(char k, UUID player, String name, UUID world, int cx, int sy, int cz, int pl, int br, int y0, int y1, int air, int wb,
+             int ag, List<int[]> agc, int[] d, Map<String, Integer> m, String cause, UUID by, int[] g, List<Prod> f) {
+            this(k, player, name, world, cx, sy, cz, pl, br, y0, y1, air, wb, ag, agc, d, m, cause, by, g, f, false);
+        }
+    }
 
     /** A production line's counts for one build (k "f"; see Production): mob deaths by type. */
     record Prod(int site, Map<String, Integer> died) {}
@@ -166,7 +172,8 @@ final class RawLine {
                     agc.add(new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt() & 63});
                 }
                 return new Line('p', UUID.fromString(o.get("p").getAsString()), o.get("n").getAsString(), w, cx, sy, cz, num(o, "pl"), num(o, "br"),
-                        o.has("y0") ? num(o, "y0") : -1, o.has("y1") ? num(o, "y1") : -1, num(o, "air"), num(o, "wb"), num(o, "ag"), agc, d, m, null, null, g, null);
+                        o.has("y0") ? num(o, "y0") : -1, o.has("y1") ? num(o, "y1") : -1, num(o, "air"), num(o, "wb"), num(o, "ag"), agc, d, m, null, null, g, null,
+                        o.has("apart") && o.get("apart").isJsonPrimitive() && o.get("apart").getAsJsonPrimitive().isBoolean() && o.get("apart").getAsBoolean());
             }
             if (k.equals("x")) {
                 JsonElement by = o.get("by");

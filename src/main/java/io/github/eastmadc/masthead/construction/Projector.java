@@ -142,6 +142,16 @@ final class Projector {
             for (int id : l.sites) permits.putIfAbsent(id, p);
         }
         for (Cand x : picked) if (x.s != null && !permits.containsKey(x.s.id)) permits.put(x.s.id, nextPermit++);
+        // one number per build: builds sharing one (the opening's survey grouped them) keep it only for the one printed most,
+        // then the biggest; the others get new numbers (2026-11-29: "Permit #4" twice in the tracker)
+        Map<Integer, List<SiteIndex.Site>> byPermit = new java.util.TreeMap<>();
+        for (SiteIndex.Site s : idx.sites.values()) if (s.aliasOf == null && permits.containsKey(s.id)) byPermit.computeIfAbsent(permits.get(s.id), k -> new ArrayList<>()).add(s);
+        Map<Integer, Integer> renumbered = new HashMap<>();   // build id -> the number it shared
+        for (List<SiteIndex.Site> same : byPermit.values()) {
+            if (same.size() < 2) continue;
+            same.sort(Comparator.comparingInt((SiteIndex.Site s) -> -s.mentions.size()).thenComparingInt(s -> -s.net).thenComparingInt(s -> s.id));
+            for (SiteIndex.Site s : same.subList(1, same.size())) { renumbered.put(s.id, permits.get(s.id)); permits.put(s.id, nextPermit++); }
+        }
 
         JsonArray entries = new JsonArray();
         JsonArray awards = new JsonArray();
@@ -203,6 +213,11 @@ final class Projector {
         }
         if (commit) {
             prefs.nextPermit = nextPermit;
+            for (Map.Entry<Integer, Integer> e : renumbered.entrySet()) {
+                SiteIndex.Site s = idx.sites.get(e.getKey());
+                s.permit = permits.get(s.id);
+                s.oldPermit = e.getValue();
+            }
             // the register: every listed build keeps its number and is never "new permit" news again
             for (Listing l : listings) {
                 for (int id : l.sites) idx.sites.get(id).permit = permits.get(id);
@@ -256,12 +271,15 @@ final class Projector {
         al.sort(Comparator.comparingInt(a -> a.kind() == 2 ? 1 : 0));   // not-helping first
         JsonArray aa = new JsonArray();
         al.stream().limit(3).forEach(a -> aa.add(a.text()));
+        JsonArray wh = new JsonArray();   // private file only: Construction.ownerLines never reads "where", so it is never pushed
+        al.stream().limit(3).filter(a -> a.where() != null).forEach(a -> wh.add(a.where()));
         JsonArray nl = new JsonArray();
         List<String> lines = new ArrayList<>(fr.newNames);
         lines.addAll(fr.clearedNames);
         lines.stream().limit(5).forEach(nl::add);
         if (lines.size() > 5) nl.add("and " + (lines.size() - 5) + " more cleared names");
         if (aa.size() > 0) alerts.add("alerts", aa);
+        if (wh.size() > 0) alerts.add("where", wh);
         if (nl.size() > 0) alerts.add("names", nl);
         if (!notes.isEmpty()) {
             JsonArray sn = new JsonArray();
@@ -290,6 +308,28 @@ final class Projector {
         pp.hadSite = true;
         pp.featured.add(ds);
         while (pp.featured.size() > 10) pp.featured.remove(0);
+    }
+
+    /**
+     * The paper went out without its construction section: undoes what commit remembered of date ds's stories (mentions, ribbon,
+     * rebuild and demolition reported, featured, the critic pick, the opening), so each story waits for the next paper. Permit
+     * numbers stay (an opening again reuses them).
+     */
+    static void unprint(SiteIndex idx, Prefs prefs, String ds) {
+        // the opening is NOT redone: its register keeps the Town Survey page following private/hidden/forgotten players
+        // (review 2026-12-02). shortcut: an opening paper that drops its section loses its opening stories; redo needs a reopen flag.
+        for (Prefs.P pp : prefs.players.values()) if (ds.equals(pp.critic)) pp.critic = null;
+        for (SiteIndex.Site s : idx.sites.values())
+            for (java.util.Iterator<SiteIndex.Mention> it = s.mentions.iterator(); it.hasNext(); ) {
+                SiteIndex.Mention m = it.next();
+                if (!ds.equals(m.d)) continue;
+                it.remove();
+                if ("ribbon".equals(m.tag)) s.doneReported = false;
+                if ("rebuild".equals(m.tag)) s.rebuild = true;
+                if ("demolition".equals(m.tag)) { s.demolitionReported = false; s.demolitionDue = true; }   // the fold turns it into a notice again
+            }
+        for (Prefs.P pp : prefs.players.values())
+            if (pp.featured.removeIf(ds::equals) && pp.featured.isEmpty()) pp.hadSite = false;   // today was their first printed build
     }
 
     /**
@@ -621,7 +661,7 @@ final class Projector {
         switch (tag) {
             case "ribbon" -> {
                 String who = s.doneBy != null && s.crew.contains(s.doneBy) ? s.doneBy : s.crew.get(0);
-                reason(out, "golden_egg", names.get(who), 40, "finished their " + kind + " after " + Math.max(1, s.days) + " days of building");
+                reason(out, "golden_egg", names.get(who), 40, "finished their " + kind + " after " + (s.days <= 1 ? "1 day" : s.days + " days") + " of building");
             }
             case "progress" -> {
                 if (o.milestoneToday >= 5000) for (String p : s.crew)

@@ -94,7 +94,7 @@ public final class KindDeskTest {
             t(KindDesk.read(junk, cards).isEmpty(), "junk answer: nothing kept: " + junk);
         var got = KindDesk.read("Here you go:\n```json\n{\"A\": {\"kind\": \"Mob_Farm \", \"second\": \"tower\", \"confidence\": \"high\"}}\n```\nDone.", cards);
         t(got.size() == 1 && got.get(100).kind().equals("mob_farm") && got.get(100).confidence().equals("high"), "fenced JSON, any case: " + got);
-        got = KindDesk.read("{\"A\":{\"kind\":\"castle\",\"second\":\"tower\",\"confidence\":\"high\"},\"E\":{\"kind\":\"mine_tunnel\",\"second\":\"build\"},"
+        got = KindDesk.read("{\"A\":{\"kind\":\"palace\",\"second\":\"tower\",\"confidence\":\"high\"},\"E\":{\"kind\":\"mine_tunnel\",\"second\":\"build\"},"
                 + "\"ZZ\":{\"kind\":\"house\"},\"W\":{\"kind\":\"house\"}}", cards);
         t(got.size() == 1 && got.get(100).kind().equals("tower") && got.get(100).confidence().equals("low"), "off-list kind: second, at low confidence: " + got);
         t(!got.containsKey(104), "off-list kind and second (\"build\"): no AI kind");

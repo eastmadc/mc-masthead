@@ -103,6 +103,8 @@ final class SiteIndex {
         List<Mention> mentions = new ArrayList<>();
         boolean retired;
         String retiredOn;
+        boolean apart;   // started by an owner's "apart" import: never merges with another build
+        Integer oldPermit;   // the number it shared before it got its own (its Town Survey row may still carry it)
         int lowFolds;
         boolean demolitionDue, demolitionReported, rebuild;
     }

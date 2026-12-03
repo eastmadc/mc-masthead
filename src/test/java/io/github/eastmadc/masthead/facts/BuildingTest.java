@@ -199,7 +199,13 @@ public final class BuildingTest {
         Files.writeString(dir.resolve("construction").resolve("players.json"), "{\"version\":1,\"next_permit\":1,\"players\":{"
                 + "\"" + uuid("a") + "\":{\"name\":\"Alice_a\",\"level\":\"public\",\"noticed\":\"2026-10-01\"},"
                 + "\"" + uuid("b") + "\":{\"noticed\":\"2026-10-01\"},"
-                + "\"" + uuid("e") + "\":{\"name\":\"Eve_e\",\"noticed\":\"2026-10-01\"}}}");
+                + "\"" + uuid("e") + "\":{\"name\":\"Eve_e\",\"noticed\":\"2026-10-01\"},"
+                // review round 3: another account once named Eve_e, public: by UUID it never makes today's Eve_e creditable
+                + "\"" + uuid("z") + "\":{\"name\":\"Eve_e\",\"level\":\"public\",\"noticed\":\"2026-10-01\"}}}");
+        // a tip may credit only players construction news may name, by UUID (review 2026-12-02): Alice_a public, Eve_e private
+        Files.createDirectories(dir.resolve("mailroom"));
+        Files.writeString(dir.resolve("mailroom").resolve(DAY + ".jsonl"),
+                "{\"id\":\"" + DAY + "-0000abcd\",\"name\":\"Alice_a\",\"kind\":\"tip\",\"text\":\"Joint build credit: Alice_a and Eve_e.\"}\n");
         Settings d0 = Settings.defaults();
         for (boolean print : new boolean[]{true, false}) {
             Settings.Construction c0 = Settings.Construction.defaults();   // default-level private
@@ -209,6 +215,8 @@ public final class BuildingTest {
                             c0.bigDemolitionBlocks(), c0.bigDemolitionPercent(), c0.forgetAfterDays(), c0.ignoreWorlds(), c0.maxCellsPerMinute(), List.of("bob_b")));
             JsonObject f = new FactsBuilder(dir, both).blockItems(BLOCKS).build(DAY, AT);
             check("construction " + (print ? "printing: no Building Report" : "practice run: Building Report stays"), f.has("building") != print && both.buildingReportPrints() != print);
+            String credit = String.valueOf(f.getAsJsonArray("mailbag_candidates").get(0).getAsJsonObject().get("creditable"));
+            check("tip credit: only players construction news may name (" + credit + ")", credit.contains("\"Alice_a\"") && !credit.contains("Eve_e") && !credit.contains("Hidden_h"));
             if (print) continue;
             String rep = FactsBuilder.GSON.toJson(f.get("building"));
             check("practice run: a public, noticed player is listed", rep.contains("Alice_a"));

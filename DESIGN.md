@@ -102,7 +102,7 @@ Fact-constrained writing; the fact check (3+ digit numeric values, selected clai
 → revalidated section/sentence salvage → plain fallback. Numeric membership is not complete semantic or attribution verification.
 Whole-edition word gate; HTML allow-list;
 mailroom isolation (main writer never sees letters or reader names; editor desk is a separate call; Python-side checks: quote is whole or
-a word-boundary prefix + "…", tips name no player, numbers in data, word gate; concern letters never printed, owner pushed by name only);
+a word-boundary prefix + "…", tips name no player except a sender's own build credit (names only in one credit list, every one nameable by construction news, no harm word), numbers in data, word gate; concern letters never printed, owner pushed by name only);
 player text only ever via Component.text; no IPs/chat/times of day in the paper; readership names only in the owner push.
 
 ## Safety fixes (kept in every later version)

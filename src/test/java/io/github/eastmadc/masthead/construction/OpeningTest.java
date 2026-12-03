@@ -45,7 +45,28 @@ public final class OpeningTest {
         secretJoined();
         surveySecretAfter();
         detailLowered();
+        droppedOpening();
         System.out.println("OpeningTest: " + ok + " checks passed");
+    }
+
+    /**
+     * DROPPED OPENING (2026-12-02, review round 3): an opening paper kept without its construction section is NOT opened
+     * again: its register stays, so the Town Survey page keeps following private, hidden and forgotten players. Only the
+     * day's critic pick is undone. (Known limit: that opening's stories are lost.)
+     */
+    static void droppedOpening() {
+        ConstructionTest.Sc s = opening();
+        ConstructionTest.house(s, B1, HX, HY, HZ);
+        s.survey = survey(file(row("S1", "overworld", "[[255,512]]", "[\"" + uuid(s, B3) + "\"]", "library", "{\"bookshelf\":64,\"oak_planks\":300}")));
+        s.fold();
+        String day = s.day.minusDays(1).toString();
+        Prefs.P b1 = s.prefs.get(uuid(s, B1)), b2 = s.prefs.get(uuid(s, B2));
+        b1.critic = day; b2.critic = "2026-10-25";   // that day's critic pick, and an older one
+        t(day.equals(s.prefs.opened) && s.prefs.register != null && s.entries().size() == 1, "DROPPED OPENING: opened, one story");
+        var reg = s.prefs.register;
+        Projector.unprint(s.idx, s.prefs, day);
+        t(day.equals(s.prefs.opened) && s.prefs.register == reg && b1.critic == null && "2026-10-25".equals(b2.critic),
+                "DROPPED OPENING: the opening and its register stay (the survey page keeps following privacy); that day's critic pick is undone");
     }
 
     static String uuid(ConstructionTest.Sc s, String n) { return s.id(n).toString(); }

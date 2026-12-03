@@ -93,6 +93,7 @@ public final class ConstructionIOTest {
         forgetResetClear();
         hiddenNames();
         reviewIO();
+        unprinted();
         thread();
         streamedFold();
         System.out.println("ConstructionIOTest: " + ok + " checks passed");
@@ -344,6 +345,28 @@ public final class ConstructionIOTest {
         io2.exec.submit(() -> { io2.running = st2; try { Thread.sleep(300); } catch (InterruptedException e) { } });
         Thread.sleep(50);
         t(!io2.drain(50, 5_000) && st2.get() == ConstructionIO.CANCELLED, "PO-5: a fold still reading is cancelled and reported");
+    }
+
+    // ------------------------------------------------------------ 1.0.3 review
+    static void unprinted() throws Exception {
+        // DROPPED (2026-12-02): a paper kept without its construction section printed no ribbon; the next paper has it
+        Rig r = new Rig();
+        r.req(STEVE, "noticed", null);
+        ConstructionTest.house(r.sc, STEVE, X, Y, Z);
+        r.flush(D1);
+        r.fold(D1, true);
+        r.req(STEVE, "done", null);
+        t(Files.readString(r.fold(D2, true)).contains("\"tag\":\"ribbon\""), "DROPPED: the ribbon is the day's story");
+        String saved = r.read("sites.json");
+        r.io.unprinted(D1);
+        t(r.read("sites.json").equals(saved), "DROPPED: an older day's paper changes nothing");
+        r.io.unprinted(D2);
+        SiteIndex.Site s = r.sites().sites.firstEntry().getValue();
+        Prefs.P p = Prefs.read(r.read("players.json")).players.get(r.sc.id(STEVE).toString());
+        t(!s.doneReported && s.mentions.stream().noneMatch(m -> m.d.equals(D2.toString())) && !p.featured.contains(D2.toString()) && p.hadSite,
+                "DROPPED: the day's mention, ribbon and featured are undone, the earlier ones kept: " + s.mentions.size() + " " + p.featured);
+        String next = Files.readString(r.fold(D2.plusDays(1), true));
+        t(next.contains("\"tag\":\"ribbon\""), "DROPPED: the ribbon prints the next paper: " + next);
     }
 
     // ------------------------------------------------------------ §2.1

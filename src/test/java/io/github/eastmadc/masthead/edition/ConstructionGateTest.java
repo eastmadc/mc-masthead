@@ -269,7 +269,28 @@ public final class ConstructionGateTest {
         kindLists(chick);
         opening(chick);
         allowedReview(chick);
+        leftOut(chick);
         System.out.println("ConstructionGateTest: " + ok + " checks passed");
+    }
+
+    /** 1.0.3 review: a kept paper without its construction section (dropped, emptied, or cut inside) did not print the day's stories. */
+    static void leftOut(Settings chick) {
+        JsonObject d = data("castle", "Steve_Builder");
+        String with = draft("Permit #3: Steve_Builder filed for a castle.", "A quiet day.");
+        String without = ConstructionGate.dropSection(with, chick.construction().title());
+        t(!without.contains("Zoning") && ConstructionGate.storiesLeftOut(chick, d, without) && !ConstructionGate.storiesLeftOut(chick, d, with),
+                "LEFT OUT: a kept paper with no section did not print today's stories");
+        t(!ConstructionGate.storiesLeftOut(on(TestSettings.coop(), true, false), d, without) && !ConstructionGate.storiesLeftOut(chick, d, null)
+                && !ConstructionGate.storiesLeftOut(chick, JsonParser.parseString("{\"construction\":{\"entries\":[]}}").getAsJsonObject(), without),
+                "LEFT OUT: not when practising, on a plain edition, or with no stories");
+        t(ConstructionGate.sectionKept(chick, with, with.replace("A quiet day.", "")) && !ConstructionGate.sectionKept(chick, with, with.replace(" filed for a castle", ""))
+                && !ConstructionGate.sectionKept(chick, with, without), "LEFT OUT: a cut inside the section changes it; a cut elsewhere does not");
+        // Salvage finds the heading as section() does: the default title written with "&amp;" may go once its only story is cut
+        String rest = "Steve_Builder had a quiet day on the server and everyone else was calm and happy about it, with nothing much to report from anywhere.";
+        String bad = draft("Permit #3: Steve_Builder filed for a castle at 120 64 -300.", rest) + "<h3>Horoscopes</h3><p>" + rest + "</p>";
+        String saved = Salvage.drop(d, bad, java.time.LocalDate.of(2026, 11, 3), chick);
+        t(saved != null && !saved.contains("Zoning") && !saved.contains("120 64") && ConstructionGate.storiesLeftOut(chick, d, saved),
+                "LEFT OUT: Salvage drops the emptied Planning &amp; Zoning heading: " + saved);
     }
 
     /**
@@ -296,6 +317,15 @@ public final class ConstructionGateTest {
                 + "\"survey\":[{\"permit\":1,\"builders\":[\"Steve_Builder\"],\"kind\":\"nether portal\",\"blocks_total\":34}]}}").getAsJsonObject();
         t(ConstructionGate.problems(survey, draft("The register lists a nether portal.", "x"), chick).isEmpty(), "a survey row's kind counts as today's");
         t(!ConstructionGate.problems(survey, draft("The register lists a nether portal.", "x"), detail(chick, "basic")).isEmpty(), "basic: never masked (it prints decoration)");
+        // TRACKER (2026-11-29): the Sunday tracker's kinds count as today's, in the form the prompt asks for ("Permit #7: mushroom farm")
+        JsonObject tracker = JsonParser.parseString("{\"season_totals\":{\"Steve_Builder\":{}},\"construction\":{\"opening\":false,"
+                + "\"entries\":[{\"tag\":\"permit\",\"permit\":3,\"builders\":[\"Steve_Builder\"],\"kind\":\"mob farm\"}],"
+                + "\"tracker\":[{\"permit\":7,\"builders\":[\"Steve_Builder\"],\"kind\":\"mushroom farm\",\"day\":3,\"blocks_total\":3400}]}}").getAsJsonObject();
+        String row = "Permit #3, a mob farm.</p><p><strong>Permit tracker</strong></p><table><tr><td>Permit #7: mushroom farm</td><td>Steve_Builder</td><td>3</td></tr></table><p>Fine.";
+        t(ConstructionGate.problems(tracker, draft(row, "x"), full).isEmpty(), "a tracker row's kind passes: " + ConstructionGate.problems(tracker, draft(row, "x"), full));
+        t(ConstructionGate.problems(tracker, draft("Permit #7, a mushroom farm.", "x"), full).isEmpty(), "a tracker kind passes as the thing itself");
+        t(!ConstructionGate.problems(tracker, draft("Permit #3 sits next to the mushroom farm.", "x"), full).isEmpty(), "a tracker kind as a landmark is still caught");
+        t(!ConstructionGate.problems(house, draft(row.replace("mob farm", "house"), "x"), full).isEmpty(), "not in today's entries or tracker: \"Permit #7: mushroom farm\" is caught");
         // detail standard: mob farms that point at a structure, biome or dimension print as "mob farm"; cocoa is a place hint
         for (String k : List.of("guardian_farm", "blaze_farm", "witch_farm", "enderman_farm", "gold_farm", "hoglin_farm", "spider_farm", "zombie_farm", "skeleton_farm", "raid_farm"))
             t("mob_farm".equals(io.github.eastmadc.masthead.construction.Kinds.shown(k, "standard")) && k.equals(io.github.eastmadc.masthead.construction.Kinds.shown(k, "full")),

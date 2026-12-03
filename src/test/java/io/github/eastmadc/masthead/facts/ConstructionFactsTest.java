@@ -58,7 +58,7 @@ public final class ConstructionFactsTest {
         t(ConstructionFacts.filter(unsorted, PLAYERS, HIDDEN, true, 3).construction().getAsJsonArray("entries").isEmpty(), "unsorted builders: entry dropped");
         t(ConstructionFacts.filter(GOOD.replace("\"Sam_Redstone\",\"Steve_Builder\"]", "\"Hidden_x\",\"Steve_Builder\"]"), PLAYERS, HIDDEN, true, 3)
                 .construction().getAsJsonArray("entries").isEmpty(), "a hidden builder drops the entry");
-        t(ConstructionFacts.filter(GOOD.replace("\"kind\":\"wall\",\"confidence\"", "\"kind\":\"castle\",\"confidence\""), PLAYERS, HIDDEN, true, 3)
+        t(ConstructionFacts.filter(GOOD.replace("\"kind\":\"wall\",\"confidence\"", "\"kind\":\"palace\",\"confidence\""), PLAYERS, HIDDEN, true, 3)
                 .construction().getAsJsonArray("entries").isEmpty(), "a kind not on the list drops the entry");
         // existing: no size, height or megaproject; never a new resident; day 1: no size
         String ex = GOOD.replace("\"tag\":\"progress\",", "\"tag\":\"progress\",\"existing\":true,").replace("\"kind\":\"wall\",\"confidence\"", "\"kind\":\"house\",\"confidence\"");

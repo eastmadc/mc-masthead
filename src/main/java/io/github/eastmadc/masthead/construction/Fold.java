@@ -58,11 +58,17 @@ final class Fold {
                 selfBreak = new HashMap<>(), ownTnt = new HashMap<>(), loss = new HashMap<>(), mats = new HashMap<>();
         final HashMap<String, HashMap<String, Integer>> knock = new HashMap<>();
         final HashMap<String, Set<Long>> breakCubes = new HashMap<>();   // breaker -> cubes they broke in (renovation spread)
+        final HashMap<String, long[]> lossAt = new HashMap<>();          // cause -> {cube key, blocks}: the cube that lost the most to it
         int clamped, touched, touchedOld;
     }
 
-    /** One owner alert (kind 1 big, 2 maybe helping, 3 co-builders, 4 cause unknown) and its text. */
-    record Alert(int kind, String text) {}
+    /**
+     * One owner alert (kind 1 big, 2 maybe helping, 3 co-builders, 4 damage with no player on record) and its text. where: the
+     * spot, for the owner's private alerts file only (never pushed: pushes can go to outside services), null for a secret build.
+     */
+    record Alert(int kind, String text, String where) {
+        Alert(int kind, String text) { this(kind, text, null); }
+    }
 
     /** One "broke_build" Police Blotter row. */
     record Blot(String by, String to, int n, String x) {}
@@ -115,6 +121,7 @@ final class Fold {
         private final Set<String> forgot = new HashSet<>();
         private final HashMap<Long, DC> day = new HashMap<>();
         private final List<Ag> ags = new ArrayList<>();
+        private final Set<Long> apart = new HashSet<>();   // cubes an "apart" import started today: they cluster only with each other
         private final HashMap<String, String> canon = new HashMap<>();   // one copy of each UUID, cause and key string, not one per line
         private boolean finished;
         private String rawDate;   // the date of the raw file being replayed (production is counted on that day)
@@ -131,7 +138,7 @@ final class Fold {
         Result finish() {
             if (finished) throw new IllegalStateException("fold already finished");
             finished = true;
-            return rest(idx, prefs, reqs, cfg, r, ds, day, ags);
+            return rest(idx, prefs, reqs, cfg, r, ds, day, ags, apart);
         }
 
         /** The lines that follow come from the raw file for date (a backlog day's production stays on its own day). */
@@ -177,6 +184,7 @@ final class Fold {
                     if (l.k() != 'p') continue;
                     DC dc = day.computeIfAbsent(gk, k -> new DC());
                     if (cube == null) { cube = new SiteIndex.Cube(); cubes.put(ck, cube); dc.created = true; }
+                    if (l.apart()) apart.add(gk);   // claimed even from a neighbouring build (rest() detaches it)
                     int add = Math.min(delta, Math.max(0, 64 - cube.n()));
                     if (c == 0) { cube.b += add; dc.clamped += delta - add; dc.placed = inc(dc.placed, p, delta); }
                     else if (c == 1) cube.l += add; else cube.p += add;
@@ -259,8 +267,16 @@ final class Fold {
         dc.knock.computeIfAbsent(by, k -> new HashMap<>(2)).merge(owner, n, Integer::sum);
     }
 
-    private static Result rest(SiteIndex idx, Prefs prefs, List<RawLine.Request> reqs, Cfg cfg, Result r, String ds, HashMap<Long, DC> day, List<Ag> ags) {
-        // 2. cluster the cubes that changed today
+    private static Result rest(SiteIndex idx, Prefs prefs, List<RawLine.Request> reqs, Cfg cfg, Result r, String ds, HashMap<Long, DC> day, List<Ag> ags,
+                               Set<Long> apart) {
+        // 2. cluster the cubes that changed today; an "apart" import's cubes leave the build they were in and go with the import
+        HashMap<Long, Integer> detached = new HashMap<>();   // cube -> the build it left (given back if no build forms)
+        for (long gk : apart) {
+            SiteIndex.Cube c = cube(idx, gk);
+            if (c == null || apartSite(idx, c.site)) continue;
+            if (c.site > 0) detached.put(gk, c.site);
+            c.site = 0;
+        }
         HashMap<Long, Long> parent = new HashMap<>();
         ArrayDeque<Long> queue = new ArrayDeque<>();
         Set<Long> seen = new HashSet<>();
@@ -283,6 +299,7 @@ final class Fold {
                 boolean far = Math.abs(dx) == 2 || Math.abs(dy) == 2 || Math.abs(dz) == 2;
                 if (far && !Objects.equals(nb.own, me.own)) continue;   // across a gap only for the same builder
                 long ngk = ((long) w << 58) | nk;
+                if (apart.contains(gk) != apart.contains(ngk)) continue;   // an "apart" import never joins its neighbours, nor they it
                 parent.putIfAbsent(ngk, ngk);
                 union(parent, gk, ngk);
                 if (nb.site == 0 && nb.n() > 0 && seen.add(ngk)) queue.add(ngk);
@@ -319,20 +336,31 @@ final class Fold {
                     s.created = ds;
                     s.lastGrowth = ds;
                     s.existing = placed >= 16 && u * 4 >= placed;
+                    s.apart = comp.stream().anyMatch(apart::contains);
                     idx.sites.put(s.id, s);
                     created.add(s.id);
                     for (long gk : comp) { SiteIndex.Cube c = cube(idx, gk); c.site = s.id; c.pb = 0; c.u = 0; }
                 } else {
                     for (long gk : comp) {
                         SiteIndex.Cube c = cube(idx, gk);
+                        // too small to be a build: an apart import's cubes go back to their build (loose cubes are pruned)
+                        if (detached.containsKey(gk)) { c.site = detached.get(gk); continue; }
                         c.pb += sum(day.get(gk) == null ? null : day.get(gk).placed);
                         c.u += (int) Math.round(uBy.getOrDefault(gk, 0.0));
                     }
                 }
             } else {
-                int target = ids.stream().filter(i -> idx.sites.get(i) != null && !idx.sites.get(i).retired).findFirst().orElse(ids.first());   // never into a retired build
-                for (int other : ids) if (other != target) { mergeInto(idx.sites.get(target), idx.sites.get(other)); merged.put(other, target); }
-                for (long gk : comp) { SiteIndex.Cube c = cube(idx, gk); c.site = target; c.pb = 0; c.u = 0; }
+                // an "apart" build keeps its cubes and never merges; new cubes touching it and another build go to the other
+                TreeSet<Integer> pool = new TreeSet<>(ids);
+                pool.removeIf(i -> apartSite(idx, i));
+                if (pool.isEmpty()) pool.add(ids.first());
+                int target = pool.stream().filter(i -> idx.sites.get(i) != null && !idx.sites.get(i).retired).findFirst().orElse(pool.first());   // never into a retired build
+                for (int other : pool) if (other != target) { mergeInto(idx.sites.get(target), idx.sites.get(other)); merged.put(other, target); }
+                for (long gk : comp) {
+                    SiteIndex.Cube c = cube(idx, gk);
+                    if (c.site > 0 && live(idx, c.site) != target && apartSite(idx, live(idx, c.site))) continue;
+                    c.site = target; c.pb = 0; c.u = 0;
+                }
             }
         }
         if (!merged.isEmpty())   // follow the whole alias chain: two merges in one fold can leave 3 -> 2 -> 1
@@ -349,6 +377,10 @@ final class Fold {
             if (!d.created) s.touchedOld++;
             add(s.placed, d.placed); add(s.all, d.all); add(s.real, d.real); add(s.add, d.add); add(s.take, d.take); add(s.selfBreak, d.selfBreak);
             add(s.ownTnt, d.ownTnt); add(s.loss, d.loss); add(s.mats, d.mats);
+            if (d.loss != null) for (Map.Entry<String, Integer> l : d.loss.entrySet()) {
+                long[] top = s.lossAt.get(l.getKey());   // ties go to the lower key, so the same day always names the same spot
+                if (top == null || l.getValue() > top[1] || l.getValue() == top[1] && e.getKey() < top[0]) s.lossAt.put(l.getKey(), new long[]{e.getKey(), l.getValue()});
+            }
             if (d.knock != null) for (Map.Entry<String, HashMap<String, Integer>> k : d.knock.entrySet()) {
                 add(s.knock.computeIfAbsent(k.getKey(), x -> new HashMap<>()), k.getValue());
                 s.breakCubes.computeIfAbsent(k.getKey(), x -> new HashSet<>()).add(e.getKey());
@@ -436,14 +468,16 @@ final class Fold {
                     newNames++;
                     s.name = n;
                     s.nameBy = p;
-                    s.nameFrom = ds;
+                    // the in-game command never dates a name; an owner's import may date it earlier, and then it prints from that date
+                    boolean dated = !sign && q.date() != null && q.date().compareTo(ds) < 0;
+                    s.nameFrom = dated ? q.date() : ds;
                     r.newNames.add("New build name: \"" + n + "\", " + (sign ? "from a sign by " : "filed by ") + r.names.getOrDefault(p, "a player") + " (" + permitText(s)
-                            + ", builders " + String.join(", ", crewNames(s, r.names)) + "). Not printed today; it prints from the next paper. "
+                            + ", " + builders(s, r.names) + "). " + (dated ? "Owner-dated: printed from today. " : "Not printed today; it prints from the next paper. ")
                             + "/masthead construction clear-name " + n + " removes it.");
                 }
                 case "name_clear" -> {
                     if (s.name == null) break;
-                    r.clearedNames.add("Build name cleared: \"" + s.name + "\" (" + permitText(s) + ", builders " + String.join(", ", crewNames(s, r.names))
+                    r.clearedNames.add("Build name cleared: \"" + s.name + "\" (" + permitText(s) + ", " + builders(s, r.names)
                             + ") was filed by " + r.names.getOrDefault(s.nameBy, "a player") + " and cleared by " + r.names.getOrDefault(p, "a player") + ".");
                     s.name = null; s.nameBy = null; s.nameFrom = null;
                 }
@@ -473,7 +507,14 @@ final class Fold {
         if (prefs.register != null)
             for (SiteIndex.Site s : idx.sites.values()) {
                 SiteIndex.Site l = idx.sites.get(live(idx, s.id));   // a joined build's secret covers the alias's old permit too
-                if (s.permit != null && l != null && !l.secretBy.isEmpty()) prefs.register.removeIf(x -> x.permit == s.permit);
+                // the row may carry the number a renumbered build shared; a build from the opening renumbered before oldPermit
+                // existed is caught by a shared builder (privacy first: hiding another row of the same builder is acceptable)
+                // with survey.json gone (surveyLost) the spatial rule cannot run, so the shared-builder rule covers every secret build
+                boolean old = s.oldPermit == null && s.created != null && prefs.opened != null && s.created.compareTo(prefs.opened) <= 0
+                        || prefs.surveyLost != null;
+                if (l != null && !l.secretBy.isEmpty())
+                    prefs.register.removeIf(x -> Objects.equals(x.permit, s.permit) || Objects.equals(x.permit, s.oldPermit)
+                            || old && x.builders != null && x.builders.stream().anyMatch(l.crew::contains));
             }
 
         // 5. metrics, kind, status, milestones, damage; 6. retire, un-retire, forget
@@ -584,8 +625,12 @@ final class Fold {
                 int nn = l.getValue();
                 boolean big = nn >= bigBlocks || (nn >= 20 && nn * 100L >= (long) bigPct * o.startNet);
                 if (!l.getKey().equals("creeper") && big) {
-                    String bn = crewNames(s, r.names).isEmpty() ? "someone" : crewNames(s, r.names).get(0);
-                    r.alerts.add(new Alert(4, "Building check: about " + round10(nn) + " blocks of " + bn + "'s build were burned or blown up, cause unknown. It was not printed."));
+                    // shortcut: coordinates without the world's name (the fold does not know names); add it if alerts come from the Nether or End
+                    long at = d.lossAt.get(l.getKey())[0];
+                    String where = !s.secretBy.isEmpty() ? null : permitText(s) + ": " + lossWords(l.getKey()) + " near "
+                            + SiteIndex.sx(at) * 4 + " " + SiteIndex.sy(at) * 4 + " " + SiteIndex.sz(at) * 4;
+                    r.alerts.add(new Alert(4, "Building check: about " + round10(nn) + " blocks of a build (" + permitText(s) + ", "
+                            + builders(s, r.names) + ") were " + lossWords(l.getKey()) + ", with no player on record. It was not printed.", where));
                     s.harmed = true;
                     o.leftOut = true;
                     continue;
@@ -692,15 +737,27 @@ final class Fold {
         return out;
     }
 
-    static List<String> crewNames(SiteIndex.Site s, Map<String, String> names) {
+    /** "builders A, B" for the owner's lines; a build whose builders were all forgotten has none. */
+    static String builders(SiteIndex.Site s, Map<String, String> names) {
         List<String> out = new ArrayList<>();
         for (String p : s.crew) out.add(names.getOrDefault(p, s.players.containsKey(p) ? s.players.get(p).name : "someone"));
         out.sort(String.CASE_INSENSITIVE_ORDER);
-        return out;
+        return out.isEmpty() ? "no builders listed" : "builders " + String.join(", ", out);
     }
 
     static String permitText(SiteIndex.Site s) {
         return s.permit == null ? "no permit yet" : "Permit #" + s.permit;
+    }
+
+    /** How a build lost blocks that no player is on record for (the recorder's causes, creepers never alert). */
+    static String lossWords(String cause) {
+        return switch (cause) {
+            case "fire" -> "burned";
+            case "tnt" -> "blown up by TNT";
+            case "wither" -> "blown up by a wither";
+            case "explosion" -> "blown up by a bed, respawn anchor, end crystal or ghast";
+            default -> "lost (" + cause + ")";
+        };
     }
 
     /** A Blotter line names a build: the victim and every crew member public and noticed, and the build not secret (§4.1). */
@@ -895,6 +952,11 @@ final class Fold {
         SiteIndex.Site s = idx.sites.get(id);
         for (int guard = 0; s != null && s.aliasOf != null && guard < 100; guard++) { id = s.aliasOf; s = idx.sites.get(id); }
         return id;
+    }
+
+    private static boolean apartSite(SiteIndex idx, int id) {
+        SiteIndex.Site s = id > 0 ? idx.sites.get(live(idx, id)) : null;
+        return s != null && s.apart;
     }
 
     private static long find(HashMap<Long, Long> parent, long x) {

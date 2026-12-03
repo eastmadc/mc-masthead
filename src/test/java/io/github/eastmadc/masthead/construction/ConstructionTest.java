@@ -648,9 +648,16 @@ public final class ConstructionTest {
         t(s.entries().size() == 0 && s.idx.sites.firstEntry().getValue().retired, "D-06: retired, nothing the same paper");
         s.fold();
         t(s.entries().size() == 1 && s.entry(0).get("tag").getAsString().equals("demolition") && s.entry(0).get("permit").getAsInt() == 1, "D-06: one DEMOLITION NOTICE the next paper");
+        // DROPPED (2026-12-02): that paper went out without its construction section, so the next paper prints the notice
+        Projector.unprint(s.idx, s.prefs, s.day.minusDays(1).toString());
+        s.fold();
+        t(s.entries().size() == 1 && s.entry(0).get("tag").getAsString().equals("demolition"), "DROPPED: the demolition notice prints the next paper");
         s.box(STEVE, "oak_planks", X, Y, Z, X + 9, Y + 7, Z + 9);
         s.fold();
         t(s.entries().size() == 1 && s.entry(0).get("tag").getAsString().equals("rebuild") && s.entry(0).get("permit").getAsInt() == 1, "F-27: the rebuild keeps Permit #1");
+        Projector.unprint(s.idx, s.prefs, s.day.minusDays(1).toString());
+        s.fold();
+        t(s.entries().size() == 1 && s.entry(0).get("tag").getAsString().equals("rebuild"), "DROPPED: so does the rebuild");
 
         // F-27 variant: the rebuild starts the very next fold -> no notice
         s = new Sc().notice(STEVE);
@@ -668,11 +675,33 @@ public final class ConstructionTest {
         s.fold();
         for (int i = 0; i < 300; i++) s.lose("wither", null, "oak_planks", X + i % 10, Y + 9 - i / 100, Z + (i / 10) % 10);
         s.fold();
-        t(s.entries().size() == 0 && s.alerts().size() == 1 && s.alerts().get(0).equals("Building check: about 300 blocks of Steve_Builder's build were burned or blown up, cause unknown. It was not printed.")
+        // the alert names the cause and the build; the spot (the cube that lost most: 4 tie at 48 blocks, the lowest key wins)
+        // is only in the private file's "where", never in the pushed lines
+        t(s.entries().size() == 0 && s.alerts().size() == 1 && s.alerts().get(0).equals("Building check: about 300 blocks of a build (Permit #1, builders Steve_Builder) were blown up by a wither, with no player on record. It was not printed.")
                 && s.idx.sites.firstEntry().getValue().harmed, "D-16: wither damage to the owner, harmed: " + s.alerts());
+        t(s.res.alerts().getAsJsonArray("where").toString().equals("[\"Permit #1: blown up by a wither near -7340 104 2964\"]")
+                && !s.alerts().toString().contains("7340") && !s.names().toString().contains("7340"), "D-16: the spot is in the private file only: " + s.res.alerts());
         for (int i = 0; i < 30; i++) s.lose("fire", null, "oak_planks", X + i % 10, Y + 6, Z + i / 10);
         s.fold();
         t(s.entries().size() == 1 && s.entry(0).getAsJsonObject("incident").get("cause").getAsString().equals("fire") && s.alerts().isEmpty(), "D-16: a small fire is an incident");
+        // D-16b: a big fire says "burned" (2026-11-30: a lava fire alert said "burned or blown up, cause unknown")
+        s = new Sc().notice(STEVE, ALEX);
+        s.box(STEVE, "oak_planks", X, Y, Z, X + 9, Y + 4, Z + 9);
+        s.box(ALEX, "spruce_planks", X, Y + 5, Z, X + 9, Y + 9, Z + 9);
+        s.fold();
+        s.idx.sites.firstEntry().getValue().secretBy.add(ALEX);   // a secret build: never a spot, not even in the private file
+        for (int i = 0; i < 200; i++) s.lose("fire", null, "spruce_planks", X + i % 10, Y + 9 - i / 100, Z + (i / 10) % 10);
+        s.fold();
+        t(s.alerts().size() == 1 && s.alerts().get(0).equals("Building check: about 200 blocks of a build (Permit #1, builders Alex_Miner, Steve_Builder) were burned, with no player on record. It was not printed.")
+                && !s.res.alerts().has("where"), "D-16b: a big fire alert says burned, the permit and both builders; a secret build has no spot: " + s.res.alerts());
+        for (String c : List.of("fire", "tnt", "wither", "explosion")) t(!Fold.lossWords(c).startsWith("lost ("), "D-16b: every recorder cause has words: " + c);
+        // D-16c: a build whose builders were all forgotten reads "no builders listed", not "builders )"
+        SiteIndex.Site left = s.idx.sites.firstEntry().getValue();
+        left.players.clear();
+        left.crew.clear();
+        for (int i = 0; i < 200; i++) s.lose("fire", null, "oak_planks", X + i % 10, Y + 4 - i / 100, Z + (i / 10) % 10);
+        s.fold();
+        t(s.alerts().size() == 1 && s.alerts().get(0).contains("(Permit #1, no builders listed) were burned"), "D-16c: no builders: " + s.alerts());
 
         // D-09: a friend who breaks and places as much is helping
         s = new Sc().notice(STEVE, ALEX);
@@ -961,6 +990,105 @@ public final class ConstructionTest {
         s.fold();
         site = s.idx.sites.firstEntry().getValue();
         t(!site.rebuild && !s.entries().toString().contains("rebuild") && !s.entries().toString().contains("stone brick"), "R3C-2: progress, not a rebuild: " + s.entries());
+
+        // APART (2026-11-29): an owner's import marked "apart" next to a build starts its own build; a plain line there joins it
+        {
+            Map<String, Integer> ak = Map.of("stone_bricks", (int) KeyRules.BUILT);
+            UUID aw = Sc.WORLD, pa = UUID.nameUUIDFromBytes("a1".getBytes()), pb = UUID.nameUUIDFromBytes("a2".getBytes());
+            java.util.function.BiFunction<int[], Boolean, RawLine.Line> ln = (scs, ap) -> {
+                int[] d = new int[192];
+                for (int sc : scs) d[sc] = 30;
+                String raw = "{\"k\":\"p\",\"p\":\"" + (ap ? pb : pa) + "\",\"n\":\"" + (ap ? "Bea_B" : "Al_A") + "\",\"w\":\"" + aw + "\",\"s\":[0,4,0],"
+                        + "\"pl\":" + 30 * scs.length + ",\"br\":0,\"d\":{\"B\":{" + java.util.Arrays.stream(scs).mapToObj(x -> "\"" + x + "\":30").collect(java.util.stream.Collectors.joining(","))
+                        + "}},\"m\":{\"stone_bricks\":" + 30 * scs.length + "}" + (ap ? ",\"apart\":true,\"batch\":\"test\"" : "") + "}";
+                RawLine.Line l = RawLine.parse(raw);
+                t(l != null && l.apart() == ap, "APART: parsed " + raw);
+                return l;
+            };
+            Settings.Construction adc = Settings.Construction.defaults();
+            for (boolean ap : new boolean[]{false, true}) {
+                SiteIndex ai = new SiteIndex();
+                Fold.run(ai, new Prefs(), List.of(ln.apply(new int[]{0, 1}, false)), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 2), ak));
+                t(ai.sites.size() == 1, "APART: day 1 makes one build " + ai.sites.keySet());
+                Fold.run(ai, new Prefs(), List.of(ln.apply(new int[]{2, 3}, ap)), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 3), ak));
+                long live = ai.sites.values().stream().filter(x -> x.aliasOf == null).count();
+                t(live == (ap ? 2 : 1), "APART: next to it, " + (ap ? "an apart import starts its own build" : "a plain line joins it") + ": " + live);
+                if (!ap) continue;
+                // STAYS APART (2026-11-30): the neighbour growing the next day does not merge the import back in
+                Fold.run(ai, new Prefs(), List.of(ln.apply(new int[]{0, 1}, false)), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 4), ak));
+                SiteIndex.Site imp = ai.sites.values().stream().filter(x -> x.apart).findFirst().orElse(null);
+                long still = ai.sites.values().stream().filter(x -> x.aliasOf == null).count();
+                t(still == 2 && imp != null && imp.aliasOf == null && imp.net == 60, "STAYS APART: day 3 keeps two builds: " + still + " " + (imp == null ? null : imp.net));
+                t(SiteIndex.read(ai.write()).sites.values().stream().anyMatch(x -> x.apart), "STAYS APART: saved and read back");
+            }
+            t(!RawLine.parse("{\"k\":\"p\",\"p\":\"" + pa + "\",\"n\":\"Al_A\",\"w\":\"" + aw + "\",\"s\":[0,4,0],\"pl\":1,\"br\":0,\"d\":{\"B\":{\"0\":1}},\"apart\":\"yes\"}").apart(),
+                    "APART: only a JSON true counts");
+            // CLAIM: an apart import into a cube a build already owns takes that cube along; an owner-dated name prints from its date
+            SiteIndex ci = new SiteIndex();
+            Fold.run(ci, new Prefs(), List.of(ln.apply(new int[]{0, 1}, false)), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 2), ak));
+            long c1 = SiteIndex.cubeOf(0, 4, 0, 1), c2 = SiteIndex.cubeOf(0, 4, 0, 2);
+            List<RawLine.Request> nreq = List.of(RawLine.parseRequest("{\"p\":\"" + pb + "\",\"op\":\"name\",\"w\":\"" + aw + "\",\"c\":" + c2 + ",\"v\":\"Grand Keep\",\"d\":\"2026-11-02\"}"));
+            Fold.run(ci, new Prefs(), List.of(ln.apply(new int[]{1, 2, 3}, true)), nreq, new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 3), ak));
+            List<SiteIndex.Site> liveSites = ci.sites.values().stream().filter(x -> x.aliasOf == null).toList();
+            int first = ci.cubes.get(0).get(SiteIndex.cubeOf(0, 4, 0, 0)).site, claimed = ci.cubes.get(0).get(c1).site;
+            t(liveSites.size() == 2 && claimed != first && claimed == ci.cubes.get(0).get(c2).site, "CLAIM: the shared cube went with the import: " + first + " " + claimed);
+            SiteIndex.Site keep = ci.sites.get(claimed);
+            t("Grand Keep".equals(keep.name) && "2026-11-02".equals(keep.nameFrom), "CLAIM: an owner-dated name prints from its date: " + keep.name + " " + keep.nameFrom);
+            // GIVE BACK (2026-12-02): an apart import too small to be a build leaves the cube with the build it came from,
+            // so the loose-cube prune a week later never takes that build's blocks
+            SiteIndex gi = new SiteIndex();
+            String head = "{\"k\":\"p\",\"w\":\"" + aw + "\",\"s\":[0,4,0],\"br\":0,";
+            Fold.run(gi, new Prefs(), List.of(RawLine.parse(head + "\"p\":\"" + pa + "\",\"n\":\"Al_A\",\"pl\":35,\"d\":{\"B\":{\"0\":30,\"1\":5}},\"m\":{\"stone_bricks\":35}}")),
+                    List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 2), ak));
+            int b = gi.cubes.get(0).get(c1).site;
+            Fold.run(gi, new Prefs(), List.of(RawLine.parse(head + "\"p\":\"" + pb + "\",\"n\":\"Bea_B\",\"pl\":3,\"d\":{\"B\":{\"1\":3}},\"m\":{\"stone_bricks\":3},\"apart\":true}")),
+                    List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 3), ak));
+            Fold.run(gi, new Prefs(), List.of(), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 12), ak));
+            SiteIndex.Cube back = gi.cubes.get(0).get(c1);
+            t(b > 0 && back != null && back.site == b && back.n() == 8 && gi.sites.size() == 1, "GIVE BACK: the cube stays with its build: " + (back == null ? null : back.site + " " + back.n()));
+            // PERMITS: builds sharing a number keep it only for the one printed most; the other gets a new number, saved
+            SiteIndex pi = new SiteIndex();
+            pi.world(aw.toString());
+            for (int id = 1; id <= 2; id++) {
+                SiteIndex.Site st = new SiteIndex.Site();
+                st.id = id; st.world = 0; st.created = "2026-11-01"; st.lastGrowth = "2026-11-01"; st.permit = 4; st.kind = "house";
+                pi.sites.put(id, st);
+                SiteIndex.Cube cb = new SiteIndex.Cube(); cb.site = id; cb.b = 40; cb.t = "2026-11-01";
+                pi.cubes.get(0).put(SiteIndex.cubeKey(id * 100, 16, 0), cb);
+            }
+            pi.nextSite = 3;
+            SiteIndex.Mention mm = new SiteIndex.Mention(); mm.d = "2026-11-01"; mm.tag = "permit"; mm.angle = "day";
+            pi.sites.get(2).mentions.add(mm);
+            Prefs pp = new Prefs(); pp.opened = "2026-11-01"; pp.nextPermit = 10;
+            Fold.Cfg pc = new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 3), ak);
+            Projector.project(pi, pp, Fold.run(pi, pp, List.of(), List.of(), pc), pc, true, true);
+            t(pi.sites.get(2).permit == 4 && pi.sites.get(1).permit == 10 && pp.nextPermit == 11,
+                    "PERMITS: one number per build: " + pi.sites.get(1).permit + " " + pi.sites.get(2).permit + " next " + pp.nextPermit);
+            // SECRET ROW (2026-12-02): the renumbered build going secret still takes its Town Survey row (#4) off the page
+            pi = SiteIndex.read(pi.write());
+            Prefs.Row row = new Prefs.Row(); row.permit = 4;
+            pp.register = new ArrayList<>(List.of(row));
+            pi.sites.get(1).secretBy.add(UUID.nameUUIDFromBytes(STEVE.getBytes()).toString());
+            Fold.run(pi, pp, List.of(), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 4), ak));
+            t(pp.register.isEmpty(), "SECRET ROW: the row went with the renumbered build's secret");
+            // renumbered before oldPermit was kept (the live 1.0.3): a row sharing a builder goes too, privacy first
+            pi.sites.get(1).oldPermit = null;
+            pi.sites.get(1).crew.add(UUID.nameUUIDFromBytes(ALEX.getBytes()).toString());
+            Prefs.Row shared = new Prefs.Row(); shared.permit = 4; shared.builders.add(UUID.nameUUIDFromBytes(ALEX.getBytes()).toString());
+            Prefs.Row other = new Prefs.Row(); other.permit = 7; other.builders.add(UUID.nameUUIDFromBytes(SAM.getBytes()).toString());
+            pp.register = new ArrayList<>(List.of(shared, other));
+            Fold.run(pi, pp, List.of(), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 5), ak));
+            t(pp.register.size() == 1 && pp.register.get(0).permit == 7, "SECRET ROW: a row sharing a builder goes, another builder's stays: " + pp.register.size());
+            // review round 3: only a build from the opening gets the shared-builder rule; a later secret build leaves others' rows
+            pi.sites.get(1).created = "2099-01-01";
+            Prefs.Row later = new Prefs.Row(); later.permit = 9; later.builders.add(UUID.nameUUIDFromBytes(ALEX.getBytes()).toString());
+            pp.register = new ArrayList<>(List.of(later));
+            Fold.run(pi, pp, List.of(), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 6), ak));
+            t(pp.register.size() == 1, "SECRET ROW: a secret build newer than the opening leaves a co-builder's row alone");
+            pp.surveyLost = "2026-11-06";   // survey.json gone: the spatial rule cannot run, so the shared-builder rule covers it
+            Fold.run(pi, pp, List.of(), List.of(), new Fold.Cfg(adc, Set.of(), LocalDate.of(2026, 11, 7), ak));
+            t(pp.register.isEmpty(), "SECRET ROW: with survey.json gone, a newer secret build takes a co-builder's row too");
+        }
 
         // PT-R3-1 / PT-R3-2: the fold stays fast with many loose builds placed against old blocks, and many builds expiring at once
         Map<String, Integer> ki = Map.of("cobblestone", (int) KeyRules.BUILT);

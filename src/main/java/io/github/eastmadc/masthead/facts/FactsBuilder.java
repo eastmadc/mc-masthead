@@ -210,7 +210,18 @@ public final class FactsBuilder {
         data.add("server", Health.read(dataFolder, date, lo, hi, extraFile(), paperBuild));
         if (!owner.isEmpty() && !settings.owner().hoursOk()) dropOwnerHours(data, owner);
         // Never shown to the main writer: the prompt builder must leave this out.
-        data.add("mailbag_candidates", settings.features().mailroom() ? MailCandidates.read(dataFolder, date, players) : new JsonArray());
+        JsonArray mail = settings.features().mailroom() ? MailCandidates.read(dataFolder, date, players) : new JsonArray();
+        // a tip may name players only to credit a build, and only players construction news may name (MailDesk.tipNamesOk)
+        java.util.function.BiPredicate<String, String> creditable = settings.features().construction()   // by UUID: a stale name never counts
+                ? io.github.eastmadc.masthead.construction.Levels.nameable(dataFolder, settings.construction(), date.minusDays(1).toString()) : (u, n) -> false;
+        for (JsonElement e : mail) {
+            JsonObject c = e.getAsJsonObject();
+            if (!"tip".equals(io.github.eastmadc.masthead.edition.PyJson.strOr(c.get("kind"), ""))) continue;
+            JsonArray ok = new JsonArray();
+            for (String p : players) if (now.get(p).uuid != null && creditable.test(now.get(p).uuid, p)) ok.add(p);
+            c.add("creditable", ok);
+        }
+        data.add("mailbag_candidates", mail);
 
         if (write) write(ds, redacted(data));
         return data;

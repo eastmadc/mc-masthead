@@ -57,6 +57,7 @@ public final class KindDesk {
             - base: a shared base built by 3 or more builders; one builder's home is a house
             - storage: a storage room or item sorter, mostly chests or barrels
             - tower: a tall, narrow build
+            - castle: a big walled build with towers or battlements, often around a courtyard or a farm
             - library: a room of bookshelves (24 or more)
             - greenhouse: a glass building (30 or more glass blocks or panes) with crops or plants growing inside
             - enchanting_room: a room built around an enchanting table
@@ -323,6 +324,7 @@ public final class KindDesk {
             case "auto_farm" -> c.crops() >= 16 || c.parts() > 0 && (c.hoppers() > 0 || c.crops() > 0);
             case "storage" -> c.chests() >= 16;
             case "tower" -> c.h() >= 20;
+            case "castle" -> c.h() >= 12 && c.net() >= 1000;
             case "lighthouse" -> c.h() >= 12;
             case "bee_farm" -> c.hives() >= 2;
             case "tree_farm" -> sum(b, KindDesk::sapling) >= 8;                                         // a few rows of saplings

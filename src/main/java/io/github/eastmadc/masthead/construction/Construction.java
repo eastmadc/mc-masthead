@@ -227,6 +227,9 @@ public final class Construction {
         return io.analyze(new ConstructionIO.Job(j.date(), j.publish(), j.c(), j.hidden(), j.keyInfo(), j.today(), j.state(), j.slimeSeeds(), ai, null), notes);
     }
 
+    /** The published paper for date dropped its construction section: its stories wait for the next paper (on the IO thread). */
+    public void unprinted(LocalDate date) { io.submit("unprinted stories", () -> io.unprinted(date)); }
+
     /** The owner's lines (big damage, new and cleared build names) from an edition's construction/alerts file. Never printed. */
     public static List<String> ownerLines(Path dataFolder, LocalDate date) {
         List<String> out = new ArrayList<>();

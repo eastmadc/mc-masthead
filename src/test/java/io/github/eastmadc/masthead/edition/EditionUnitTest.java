@@ -425,6 +425,65 @@ public final class EditionUnitTest {
         MailDesk.Result tr = MailDesk.validate(tm, coward, true, TestSettings.other(), d);
         t(tr.printed.isEmpty() && tr.tips.isEmpty() && tr.held.size() == 1 && tr.held.get(0).get("reason").startsWith("check: tip added"),
                 "embellished tip held: " + tr.held);
+        // CREDIT TIP (2026-11-29): a tip crediting its sender's own work may name the players it names; nothing else changes.
+        // 2026-12-02 review: by structure (names only in one list), and only creditable players (construction news may name them)
+        JsonObject ct = new JsonObject();
+        ct.add("season_totals", PyJson.loads("{\"Steve_Builder\": {\"deaths\": 2}, \"Alex_Miner\": {\"deaths\": 1}, \"x420\": {\"deaths\": 0}}"));
+        ct.add("construction", PyJson.loads("{\"entries\": [{\"permit\": 3, \"name\": \"Hilltop Keep\", \"kind\": \"castle\", \"builders\": [\"Steve_Builder\", \"Alex_Miner\"]},"
+                + " {\"permit\": 4, \"name\": \"Old Mill\", \"kind\": \"house\", \"builders\": [\"x420\"]},"
+                + " {\"permit\": 5, \"name\": \"Solo Tower\", \"kind\": \"tower\", \"builders\": [\"Alex_Miner\"]}]}"));
+        ct.add("mailbag_candidates", PyJson.loads("""
+                [{"id": "2026-11-06-000000d1", "from": "Steve_Builder", "kind": "tip", "text": "Hilltop Keep was completed on 29 November 2026. Joint build credit: Steve_Builder and Alex_Miner.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d4", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. Alex_Miner st0le my sword", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d5", "from": "Steve_Builder", "kind": "tip", "text": "Steve_Builder and Alex_Miner finished a keep", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d6", "from": "Steve_Builder", "kind": "tip", "text": "Alex_Miner did nothing. Credit: Steve_Builder", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d2", "from": "Alex_Miner", "kind": "tip", "text": "Steve_Builder built a tower", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d3", "from": "Steve_Builder", "kind": "tip", "text": "Steve_Builder here: Alex_Miner took my sword", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d7", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. Steve_Builder clobbered Alex_Miner's base.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d8", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner for dropping Alex_Miner off the tower", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000d9", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. We nuked the base next door.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000da", "from": "Steve_Builder", "kind": "tip", "text": "Hilltop Keep is done. Joint build credit: Steve_Builder and Alex_Miner.", "creditable": ["Steve_Builder"]},
+                 {"id": "2026-11-06-000000db", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. We demolished Hilltop Keep and flattened the village.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000dc", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. We pranked everyone and torched the farm.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000dd", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner for the lava moat that sank the owner's house.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000de", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner. Old Mill is done for.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000df", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner for permit 4.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000e0", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner for Solo Tower.", "creditable": ["Steve_Builder", "Alex_Miner"]},
+                 {"id": "2026-11-06-000000e1", "from": "Steve_Builder", "kind": "tip", "text": "Joint build credit: Steve_Builder and Alex_Miner for build 4.", "creditable": ["Steve_Builder", "Alex_Miner"]}]"""));
+        String cp = MailDesk.prompt(TestSettings.other(), ct);
+        t(cp.contains("Joint build credit: Steve_Builder and Alex_Miner.\", \"credit\": true}") && cp.split("\"credit\"", -1).length == 3
+                && !cp.contains("\"from\""), "credit tip: flagged for the desk, sender still hidden: " + cp.substring(cp.indexOf("MAIL")));
+        java.util.function.BiFunction<String, String, MailDesk.Result> one = (id, reply) -> MailDesk.validate(ct,
+                "{\"printed\": [{\"id\": \"" + id + "\", \"quote\": \"\", \"reply_html\": \"<p>" + reply + "</p>\"}], \"held\": [], \"concern\": []}", true, TestSettings.other(), d);
+        t(one.apply("2026-11-06-000000d1", "A reader tells the editor that Hilltop Keep was completed as a joint build by Steve_Builder and Alex_Miner.").tips.size() == 1
+                && one.apply("2026-11-06-000000d1", "A reader credits Steve_Builder and Alex_Miner for Hilltop Keep.").tips.size() == 1,
+                "credit tip: names from the tip print, in the desk's set wording too");
+        MailDesk.Result lab = one.apply("2026-11-06-000000d1", "<strong>From the tip line:</strong> A reader tells the editor that Hilltop Keep was completed.");
+        t(lab.tips.size() == 1 && lab.tips.get(0).equals("<p><strong>From the tip line:</strong> A reader tells the editor that Hilltop Keep was completed.</p>"),
+                "tip: the desk's own label is not printed twice: " + lab.tips);
+        for (String[] bad : new String[][]{{"2026-11-06-000000d1", "A reader tells the editor that Steve_Builder, Alex_Miner and x420 completed Hilltop Keep."},
+                {"2026-11-06-000000d2", "A reader tells the editor that Steve_Builder built a tower."},
+                {"2026-11-06-000000d3", "A reader tells the editor that Alex_Miner took a sword."},
+                {"2026-11-06-000000d1", "A reader tells the editor that Steve_Builder and Alex_Miner completed Hilltop Keep and broke a wall."},
+                {"2026-11-06-000000d4", "A reader tells the editor that the build credit goes to Steve_Builder and Alex_Miner."},
+                {"2026-11-06-000000d5", "A reader tells the editor that Steve_Builder and Alex_Miner finished a keep."},
+                {"2026-11-06-000000d6", "A reader tells the editor that the credit goes to Steve_Builder, and Alex_Miner did nothing."},
+                {"2026-11-06-000000d7", "A reader credits Steve_Builder and Alex_Miner, and says Steve_Builder clobbered Alex_Miner's base."},
+                {"2026-11-06-000000d8", "A reader credits Steve_Builder and Alex_Miner for dropping Alex_Miner off the tower."},
+                {"2026-11-06-000000d9", "A reader tells the editor that Steve_Builder and Alex_Miner nuked the base next door."},
+                {"2026-11-06-000000d1", "A reader tells the editor that Steve_Builder and Alex_Miner finished Hilltop Keep, and Steve_Builder did the roof."},
+                {"2026-11-06-000000da", "A reader tells the editor that Hilltop Keep was completed as a joint build by Steve_Builder and Alex_Miner."},
+                {"2026-11-06-000000db", "A reader credits Steve_Builder and Alex_Miner, who demolished Hilltop Keep and flattened the village."},
+                {"2026-11-06-000000dc", "A reader credits Steve_Builder and Alex_Miner, who pranked everyone and torched the farm."},
+                {"2026-11-06-000000dd", "A reader credits Steve_Builder and Alex_Miner for the lava moat that sank the owner's house."},
+                {"2026-11-06-000000d1", "A reader credits Steve_Builder and Alex_Miner, who blasted the mayor's tower to bits."},
+                {"2026-11-06-000000de", "A reader credits Steve_Builder and Alex_Miner. Old Mill is done for."},
+                {"2026-11-06-000000df", "A reader credits Steve_Builder and Alex_Miner for permit 4."},
+                {"2026-11-06-000000e1", "A reader credits Steve_Builder and Alex_Miner for build 4."},
+                {"2026-11-06-000000e0", "A reader credits Steve_Builder and Alex_Miner for Solo Tower."}}) {
+            MailDesk.Result r3 = one.apply(bad[0], bad[1]);
+            t(r3.tips.isEmpty() && r3.held.size() == 1 && r3.held.get(0).get("reason").equals("check: tip named a player"), "credit tip: still held: " + bad[1] + " " + r3.held);
+        }
         for (String w : List.of("suspect", "arrests", "Officers", "investigating", "cowardly", "a shameless"))
             t(!MailDesk.tipAdded("<p>A tipster reports " + w + " sleep.</p>", "someone slept all night").isEmpty(), "tip added word caught: " + w);
         // more police words, and a police word the tip used still needs "a reader says/asks/..." in its sentence

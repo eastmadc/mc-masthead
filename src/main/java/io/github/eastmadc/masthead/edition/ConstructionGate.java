@@ -110,14 +110,14 @@ public final class ConstructionGate {
     }
 
     /**
-     * The allowed phrases a draft may use today, as the thing itself: right after a, an, for or a count ("a nether portal",
-     * "18 obsidian blocks for nether portal", "1 cave spider spawner") and not after a place word. Only phrases in today's
-     * entries or survey rows that print at this detail level; null when there are none.
+     * The allowed phrases a draft may use today, as the thing itself: right after a, an, for, a count or a permit number ("a nether
+     * portal", "18 obsidian blocks for nether portal", "1 cave spider spawner", "Permit #7: mushroom farm") and not after a place
+     * word. Only phrases in today's entries, survey or tracker rows that print at this detail level; null when there are none.
      */
     static Pattern thing(JsonObject data, String detail) {
         java.util.Set<String> today = new java.util.HashSet<>();
         JsonObject cons = PyJson.objOf(data, "construction");
-        for (String key : List.of("entries", "survey"))
+        for (String key : List.of("entries", "survey", "tracker"))   // the Sunday tracker's kinds too ("Permit #7: mushroom farm", 2026-11-29)
             for (JsonElement e : PyJson.arr(cons.get(key))) {
                 JsonObject o = PyJson.obj(e);
                 String k = PyJson.strOr(o.get("kind"), null);
@@ -130,7 +130,7 @@ public final class ConstructionGate {
         List<String> use = new ArrayList<>();
         for (String p : ALLOWED) if (today.contains(p) && printsAt(p, detail)) use.add(p);
         if (use.isEmpty()) return null;
-        return Pattern.compile("(?<![A-Za-z0-9_])" + PLACE_BEFORE + "((?:an?|for|\\d[\\d,]*)\\s+)" + ConstructionWords.regex(use, false).pattern(),
+        return Pattern.compile("(?<![A-Za-z0-9_])" + PLACE_BEFORE + "((?:an?|for|\\d[\\d,]*:?)\\s+)" + ConstructionWords.regex(use, false).pattern(),
                 Pattern.CASE_INSENSITIVE);
     }
 
@@ -297,6 +297,23 @@ public final class ConstructionGate {
         return start < 0 ? null : new int[]{start, html.length()};
     }
 
+    /**
+     * Whether a kept AI draft leaves today's build stories unprinted: construction prints, the facts have stories, and the
+     * draft has no construction section. Then the fold's record of them is undone, so they wait for the next paper.
+     */
+    public static boolean storiesLeftOut(Settings s, JsonObject facts, String draft) {
+        if (draft == null || !on(s)) return false;
+        JsonObject c = PyJson.objOf(facts, "construction");
+        return (!PyJson.arr(c.get("entries")).isEmpty() || !PyJson.arr(c.get("tracker")).isEmpty()) && section(draft, s.construction().title()) == null;
+    }
+
+    /** Whether a cut draft (Salvage) left the construction section exactly as written; a cut inside it means the whole section goes. */
+    public static boolean sectionKept(Settings s, String before, String after) {
+        if (!on(s) || before == null || after == null) return true;
+        int[] a = section(before, s.construction().title()), b = section(after, s.construction().title());
+        return a == null ? b == null : b != null && before.substring(a[0], a[1]).equals(after.substring(b[0], b[1]));
+    }
+
     /** Whether a problem is about the construction section only (then dropping the section fixes it). */
     public static boolean sectionOnly(String problem) {
         return problem.startsWith("construction section");
@@ -309,7 +326,7 @@ public final class ConstructionGate {
     }
 
     /** A paragraph or list item about a build: a permit, or a construction award reason (Projector's wording). */
-    private static final Pattern BUILD_COPY = Pattern.compile("(?is)<(p|li)\\b[^>]*>(?:(?!</\\1\\s*>).)*?(?:permit\\s*#|days of building|one build"
+    private static final Pattern BUILD_COPY = Pattern.compile("(?is)<(p|li)\\b[^>]*>(?:(?!</\\1\\s*>).)*?(?:permit\\s*#|days? of building|one build"
             + "|first home|blew up part of their own)(?:(?!</\\1\\s*>).)*?</\\1\\s*>");
 
     /**

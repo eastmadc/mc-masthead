@@ -885,6 +885,45 @@ public final class VoiceTest {
         JsonObject held = PyJson.loads("{\"deaths\": [\"Kai_Ore was slain by Sol_Dig using [Old Man Sword]\"]}").getAsJsonObject();
         t(FactCheck.personProblems(s, held, "Kai_Ore swung the Old Man Sword.", names).isEmpty()
                 && FactCheck.personProblems(s, held, "Kai_Ore is a girl.", names).equals(List.of("gender (\"girl\")")), "person nouns: a word the facts hold passes");
+        // NEUTRAL (2026-11-29): a flagged gender word is swapped for their/them or "player", so the paper passes; nothing else changes
+        String nv = FactCheck.neutral(f, "<p>Kai_Ore broke 1,874 blocks with his pickaxe. The cows gave him a cake.</p>"
+                + "<p>Rex_Owner dug 640 gravel, big numbers for a man of the coop.</p>", s);
+        t(nv.equals("<p>Kai_Ore broke 1,874 blocks with their pickaxe. The cows gave them a cake.</p>"
+                + "<p>Rex_Owner dug 640 gravel, big numbers for a player of the coop.</p>")
+                && !has(FactCheck.problems(f, nv, D, s), "gender"), "neutral: swapped and passes: " + nv);
+        // review 2026-12-02: "her" is them or their ("thanked her yesterday"), a guess: the draft comes back as written, for the rewrite
+        String her = "<p>Kai_Ore broke 1,874 blocks with his pickaxe.</p><p>Juno_B gave her a sword; Juno_B kept her shovel.</p>";
+        t(FactCheck.neutral(f, her, s).equals(her) && has(FactCheck.problems(f, her, D, s), "gender"), "neutral: a her to change goes to the rewrite");
+        // review round 3: a he/she left elsewhere after a swap, and a "his" standing alone ("was his" = theirs), go to the rewrite too
+        for (String same : List.of("<p>Kai_Ore lost his pick. Kai_Ore cried. He goes mining.</p>", "<p>Kai_Ore said the pick was his.</p>"))
+            t(FactCheck.neutral(f, same, s).equals(same) && has(FactCheck.problems(f, same, D, s), "gender"), "neutral: back as written for the rewrite: " + same);
+        // final check: these swap in place (no paid rewrite): a number after his, an animal's her, the owner's he after the owner
+        for (String[] io : new String[][]{{"<p>Kai_Ore lost his 64 diamonds.</p>", "<p>Kai_Ore lost their 64 diamonds.</p>"},
+                {"<p>Kai_Ore lost his pick. A hen laid her egg.</p>", "<p>Kai_Ore lost their pick. A hen laid her egg.</p>"},
+                {"<p>Kai_Ore lost his pick. Rex_Owner rebuilt spawn. He says hi.</p>", "<p>Kai_Ore lost their pick. Rex_Owner rebuilt spawn. He says hi.</p>"},
+                {"<p>Kai_Ore lost his pick. Kai_Ore cried. The cows gave him one.</p>", "<p>Kai_Ore lost their pick. Kai_Ore cried. The cows gave them one.</p>"}}) {
+            String got = FactCheck.neutral(f, io[0], s);
+            t(got.equals(io[1]) && !has(FactCheck.problems(f, got, D, s), "gender"), "neutral: swapped in place, passes: " + got);
+        }
+        for (String same : List.of("<p>Rex_Owner mined his own stone, 1,800 of it.</p>", "<p>Kai_Ore beat 4 Enderman and built a snowman.</p>", "<p class=\"man\">Sol_Dig won.</p>"))
+            t(FactCheck.neutral(f, same, s).equals(same), "neutral: nothing flagged, nothing changed: " + same);
+        t(FactCheck.neutral(f, "<p>Sol_Dig traded with a guy, and <b>Guys</b> cheered.</p>", s).equals("<p>Sol_Dig traded with a player, and <b>Players</b> cheered.</p>"),
+                "neutral: case kept, tags kept: " + FactCheck.neutral(f, "<p>Sol_Dig traded with a guy, and <b>Guys</b> cheered.</p>", s));
+        // 1.0.3 review: only the sentences the checks flag change; idioms, the owner's own pronoun and entities stay right
+        String flagged = "<p>Kai_Ore met a man and lost his pickaxe.</p>", fixed = "<p>Kai_Ore met a player and lost their pickaxe.</p>";
+        for (String same : List.of("<p>Creeper, aw man.</p>", "<p>Juno_B crossed no man&#39;s land.</p>", "<p>Rex_Owner went full Iron Man.</p>",
+                "<p>Rex_Owner mined his own stone.</p>"))
+            t(FactCheck.neutral(f, flagged + same, s).equals(fixed + same), "neutral: the rest of the page stays: " + FactCheck.neutral(f, flagged + same, s));
+        String idiom = FactCheck.neutral(f, "<p>Kai_Ore met a man in no man&#39;s land, oh man &amp; lost his pick.</p>", s);
+        t(idiom.equals("<p>Kai_Ore met a player in no man's land, oh man &amp; lost their pick.</p>"), "neutral: idioms kept in a flagged sentence, no broken entity: " + idiom);
+        // round 2: a he or she to change (flagged, or carried into the next sentence with no player) sends the whole draft to the
+        // rewrite as written: never "they goes", "they really likes", nor "their pick. He goes"
+        for (String draft : List.of("<p>Kai_Ore lost his pick. He goes mining tomorrow.</p>", "<p>Kai_Ore lost his pick. He really likes it.</p>",
+                flagged + "<p>Kai_Ore says he wins.</p>", flagged + "<p>Kai_Ore thinks he isn&#39;t done.</p>", flagged + "<p>Juno_B knows she&#39;ll mine.</p>",
+                "<p>Kai_Ore really likes his pick, and he really likes digging.</p>")) {
+            String v = FactCheck.neutral(f, draft, s);
+            t(v.equals(draft) && has(FactCheck.problems(f, v, D, s), "gender"), "neutral: a he or she to change goes to the rewrite: " + v);
+        }
         // CFG-R3-2: YAML 1.1 booleans in the lexicon
         List<String> wb = new ArrayList<>();
         Settings ob = load("tone:\n  audience: teens\n  lexicon:\n    add:\n      - {term: yes, means: agreement, kind: slang, tier: teens}\n"
@@ -1125,6 +1164,14 @@ public final class VoiceTest {
         String saved = Salvage.drop(f, page, D, s);
         t(saved != null && !saved.contains("that same") && saved.contains("opened a barrel") && saved.contains("Police Blotter"), "classic salvage: the Blotter line is cut and the paper kept: " + saved);
         t(Salvage.drop(f, page + "<div>Kai_Ore took that same egg.</div>", D, s) == null, "classic salvage: a problem outside a paragraph or list item cannot be cut, so the page is not saved");
+        // salvage: a bad table row goes whole, the table stays; a table with no row left goes too
+        String rows = "<table><thead><tr><th>Project</th><th>Crew</th></tr></thead><tbody><tr><td>Egg race</td><td>Sol_Dig</td></tr>"
+                + "<tr><td>That same barrel</td><td>Juno_B</td></tr></tbody></table>";
+        String tsaved = Salvage.drop(f, page.replace("<li>Juno_B took an egg from that same barrel.</li>", "") + rows, D, s);
+        t(tsaved != null && !tsaved.contains("That same") && tsaved.contains("<td>Egg race</td>") && tsaved.contains("<th>Project</th>"), "salvage: the bad row goes, the table stays: " + tsaved);
+        String one = "<table><tr><th>Project</th></tr><tr><td>That same barrel</td></tr></table>";
+        String tgone = Salvage.drop(f, page.replace("<li>Juno_B took an egg from that same barrel.</li>", "") + one, D, s);
+        t(tgone != null && !tgone.contains("<table"), "salvage: a table with no row left goes: " + tgone);
 
         // a removed heavy-slang word is matched as words: a curly apostrophe is no way past, and it is named once
         Settings rm = tone(new Settings.Tone("classic", "spicy", "pg13", "heavy", "teens", "normal", List.of("obituaries"), List.of(), List.of("it's giving", "lowkey")));
