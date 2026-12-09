@@ -1,0 +1,27 @@
+name: hangar-probe
+# Temporary, run once by hand: does Hangar's internal API accept an API-key login? It re-saves Masthead 1.1.0's
+# notes UNCHANGED and reports only HTTP status codes. Never deletes anything. Remove after the test.
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    env: { HANGAR_API_TOKEN: "${{ secrets.HANGAR_API_TOKEN }}" }
+    steps:
+      - run: |
+          set -euo pipefail
+          API=https://hangar.papermc.io/api
+          jwt=$(curl -fsS -X POST "$API/v1/authenticate?apiKey=$HANGAR_API_TOKEN" | jq -r .token)
+          echo "::add-mask::$jwt"
+          v=$(curl -fsS "$API/v1/projects/Masthead/versions/1.1.0")
+          pid=$(curl -fsS "$API/v1/projects/Masthead" | jq -r .id); vid=$(jq -r .id <<<"$v")
+          before=$(jq -r .description <<<"$v" | sha256sum | cut -c1-16)
+          jq '{content: .description}' <<<"$v" > body.json
+          for style in bearer plain; do
+            if [ $style = bearer ]; then auth="Bearer $jwt"; else auth="$jwt"; fi
+            code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$API/internal/versions/version/$pid/$vid/saveDescription" \
+              -H "Authorization: $auth" -H 'Content-Type: application/json' --data @body.json)
+            echo "saveDescription, $style header: HTTP $code $(head -c 200 resp.txt | tr -d '\n')"
+          done
+          after=$(curl -fsS "$API/v1/projects/Masthead/versions/1.1.0" | jq -r .description | sha256sum | cut -c1-16)
+          echo "notes unchanged: $([ "$before" = "$after" ] && echo yes || echo NO)"
