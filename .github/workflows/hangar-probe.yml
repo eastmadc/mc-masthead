@@ -1,48 +1,19 @@
 name: hangar-probe
-# Temporary, run by hand: what can an API-key login do on Hangar? Every write here is a no-op: it re-saves the
-# current value unchanged, or aims a delete/restore at an id that does not exist (404 = allowed, 401/403 = not).
-# Before/after fingerprints prove nothing changed. Removed after the test.
+# Temporary: undo the probe's one side effect. Masthead 1.1.0 was pinned through its channel (pinnedStatus CHANNEL);
+# the probe pinned it directly (VERSION). Unpin it directly so it is back to CHANNEL. Removed after.
 on: { workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
-  probe:
+  revert:
     runs-on: ubuntu-24.04
     env: { HANGAR_API_TOKEN: "${{ secrets.HANGAR_API_TOKEN }}" }
     steps:
       - run: |
-          set -uo pipefail
+          set -euo pipefail
           A=https://hangar.papermc.io/api
           jwt=$(curl -fsS -X POST "$A/v1/authenticate?apiKey=$HANGAR_API_TOKEN" | jq -r .token)
           echo "::add-mask::$jwt"
-          H=(-H "Authorization: Bearer $jwt" -H 'Content-Type: application/json')
-          t() { local name=$1; shift; code=$(curl -s -o r.txt -w '%{http_code}' "$@"); printf '%-34s HTTP %s %s\n' "$name" "$code" "$(head -c 140 r.txt | tr -d '\n')"; }
-          proj=$(curl -fsS "${H[@]}" "$A/internal/projects/project/Masthead"); pid=$(jq -r .id <<<"$proj")
-          ver=$(curl -fsS "$A/v1/projects/Masthead/versions/1.1.0"); vid=$(jq -r .id <<<"$ver")
-          fp() { curl -fsS "${H[@]}" "$A/internal/projects/project/Masthead" | jq -S '{category,description,settings,mainPageContent,visibility}' | sha256sum | cut -c1-16
-                 curl -fsS "$A/v1/projects/Masthead/versions/1.1.0" | jq -S '{description,platformDependencies,pluginDependencies,pinnedStatus,channel}' | sha256sum | cut -c1-16
-                 curl -fsS "${H[@]}" "$A/internal/channels/Masthead" | jq -S . | sha256sum | cut -c1-16; }
-          echo "== current values (all public on Hangar already; kept here so any change could be restored exactly)"
-          jq -c '{category, description, settings}' <<<"$proj"
-          curl -fsS "${H[@]}" "$A/internal/channels/Masthead" | jq -c '[.[] | {id, name, color, description, flags}]'
-          jq -c '{pinnedStatus, platformDependencies, pluginDependencies}' <<<"$ver"
-          before=$(fp)
-          echo "== re-save the current value unchanged"
-          t "version notes (saveDescription)" -X POST "${H[@]}" "$A/internal/versions/version/$pid/$vid/saveDescription" --data "$(jq '{content: .description}' <<<"$ver")"
-          t "version Paper versions" -X POST "${H[@]}" "$A/internal/versions/version/$pid/$vid/savePlatformVersions" --data "$(jq '{platform: "PAPER", versions: .platformDependencies.PAPER}' <<<"$ver")"
-          t "version plugin dependencies" -X POST "${H[@]}" "$A/internal/versions/version/$pid/$vid/savePluginDependencies" --data "$(jq '{platform: "PAPER", pluginDependencies: (.pluginDependencies.PAPER // [])}' <<<"$ver")"
-          pinned=$(jq -r 'if (.pinnedStatus // "NONE") == "NONE" then "false" else "true" end' <<<"$ver")
-          t "version pinned (same state)" -X POST "${H[@]}" "$A/internal/versions/version/$pid/$vid/pinned?value=$pinned"
-          t "project settings" -X POST "${H[@]}" "$A/internal/projects/project/Masthead/settings" --data "$(jq '{category, description, settings}' <<<"$proj")"
-          t "project links" -X POST "${H[@]}" "$A/internal/projects/project/Masthead/links" --data "$(jq '{links: .settings.links}' <<<"$proj")"
-          t "project sponsors" -X POST "${H[@]}" "$A/internal/projects/project/Masthead/sponsors" --data "$(jq '{content: (.settings.sponsors // "")}' <<<"$proj")"
-          ch=$(curl -fsS "${H[@]}" "$A/internal/channels/Masthead" | jq '[.[] | select(.name == "Release")][0]')
-          t "channel Release (edit)" -X POST "${H[@]}" "$A/internal/channels/$pid/edit" --data "$(jq '{id, name, color, description, flags}' <<<"$ch")"
-          t "main page (internal save)" -X POST "${H[@]}" "$A/internal/pages/save/$pid/$(jq -r .mainPage.id <<<"$proj")" --data "$(jq '{content: .mainPageContent}' <<<"$proj")"
-          echo "== destructive actions, aimed at ids that do not exist (404 = the key is allowed)"
-          t "version delete (soft)" -X POST "${H[@]}" "$A/internal/versions/version/$pid/999999999/delete" --data '{"content":"probe"}'
-          t "version hard delete" -X POST "${H[@]}" "$A/internal/versions/version/$pid/999999999/hardDelete" --data '{"content":"probe"}'
-          t "version restore" -X POST "${H[@]}" "$A/internal/versions/version/$pid/999999999/restore"
-          t "page delete" -X POST "${H[@]}" "$A/internal/pages/delete/$pid/999999999"
-          after=$(fp)
-          echo "== fingerprints (project settings+page, version 1.1.0): before $(echo $before) after $(echo $after) -> unchanged: $([ "$before" = "$after" ] && echo yes || echo NO)"
-          echo "not tested on purpose: project delete, visibility, icon, members, rename, transfer, API key create/delete"
+          pid=$(curl -fsS "$A/v1/projects/Masthead" | jq -r .id); vid=$(curl -fsS "$A/v1/projects/Masthead/versions/1.1.0" | jq -r .id)
+          echo "before: $(curl -fsS "$A/v1/projects/Masthead/versions/1.1.0" | jq -c '{pinnedStatus}')"
+          curl -fsS -o /dev/null -w 'unpin: HTTP %{http_code}\n' -X POST -H "Authorization: Bearer $jwt" "$A/internal/versions/version/$pid/$vid/pinned?value=false"
+          echo "after: $(curl -fsS "$A/v1/projects/Masthead/versions/1.1.0" | jq -c '{pinnedStatus}')"
