@@ -1,15 +1,18 @@
 name: hangar
-# Uploads a finished GitHub release (the jar and its notes) to Hangar's Release channel.
-# Runs after the build workflow finishes for a v* tag, or by hand (Actions > hangar > Run workflow) for an
-# existing tag, e.g. to publish an older release. Needs the repo secret HANGAR_API_TOKEN: a Hangar API key
-# with only the "Create version" permission, limited to the Masthead project.
+# Publishes to Hangar: uploads a finished GitHub release (the jar and its notes) to the Release channel, then
+# replaces the project's main page with docs/hangar-page.md from main.
+# Runs after the build workflow finishes for a v* tag, or by hand (Actions > hangar > Run workflow) with an
+# existing tag: a version already on Hangar is skipped, so a manual run also just refreshes the page.
+# Needs the repo secret HANGAR_API_TOKEN: a Hangar API key with only the "Create version" and "Edit page"
+# permissions, limited to the Masthead project.
 on:
   workflow_run: { workflows: [build], types: [completed] }
-  workflow_dispatch: { inputs: { tag: { description: 'Release tag to publish, e.g. v1.1.0', required: true } } }
+  workflow_dispatch: { inputs: { tag: { description: 'Release tag, e.g. v1.1.0', required: true } } }
 permissions: { contents: read }
 jobs:
   upload:
-    # by hand, or a successful build of a v* tag; a tag with a "-" (v1.2.0-rc.1) is a pre-release and stays off Hangar
+    # by hand, or a successful build of a v* tag pushed to this repo; a tag with a "-" (v1.2.0-rc.1) is a
+    # pre-release and stays off Hangar; pull requests never run this
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
@@ -25,14 +28,24 @@ jobs:
           set -euo pipefail
           [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $TAG"; exit 1; }
           V=${TAG#v}
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Masthead-$V.jar"
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
-          # the Paper versions Masthead supports (README); add the new one here when a release is tested on it
-          jq -n --arg v "$V" --rawfile notes notes.md '{version: $v, channel: "Release", description: $notes,
-            files: [{platforms: ["PAPER"]}], pluginDependencies: {},
-            platformDependencies: {PAPER: ["1.21.8","1.21.9","1.21.10","1.21.11","26.1","26.1.1","26.1.2","26.2","26.3","26.4"]}}' > version.json
-          jwt=$(curl -fsS -X POST "https://hangar.papermc.io/api/v1/authenticate?apiKey=$HANGAR_API_TOKEN" | jq -r .token)
+          API=https://hangar.papermc.io/api/v1
+          jwt=$(curl -fsS -X POST "$API/authenticate?apiKey=$HANGAR_API_TOKEN" | jq -r .token)
           echo "::add-mask::$jwt"
-          curl -fsS -X POST "https://hangar.papermc.io/api/v1/projects/Masthead/upload" -H "Authorization: $jwt" \
-            -F "versionUpload=@version.json;type=application/json" -F "files=@Masthead-$V.jar"
-          echo "uploaded Masthead $V to Hangar"
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "$API/projects/Masthead/versions/$V")" = 200 ]; then
+            echo "Masthead $V is already on Hangar: upload skipped"
+          else
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Masthead-$V.jar"
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+            # the Paper versions Masthead supports (README); add the new one here when a release is tested on it
+            jq -n --arg v "$V" --rawfile notes notes.md '{version: $v, channel: "Release", description: $notes,
+              files: [{platforms: ["PAPER"]}], pluginDependencies: {},
+              platformDependencies: {PAPER: ["1.21.8","1.21.9","1.21.10","1.21.11","26.1","26.1.1","26.1.2","26.2","26.3","26.4"]}}' > version.json
+            curl -fsS -X POST "$API/projects/Masthead/upload" -H "Authorization: $jwt" \
+              -F "versionUpload=@version.json;type=application/json" -F "files=@Masthead-$V.jar"
+            echo; echo "uploaded Masthead $V"
+          fi
+          # the project page is docs/hangar-page.md on main (where this workflow runs)
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/hangar-page.md?ref=$GITHUB_SHA" --jq .content | base64 -d > page.md
+          jq -n --rawfile c page.md '{content: $c}' > page.json
+          curl -fsS -X PATCH "$API/pages/editmain/Masthead" -H "Authorization: $jwt" -H 'Content-Type: application/json' --data @page.json
+          echo "project page updated from docs/hangar-page.md at $GITHUB_SHA"
