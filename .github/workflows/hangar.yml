@@ -45,6 +45,11 @@ jobs:
             curl -fsS -o /dev/null -X POST "${auth[@]}" "$INT/versions/version/$pid/$vid/savePlatformVersions" \
               --data "$(jq -n --argjson v "$PAPER" '{platform: "PAPER", versions: $v}')" \
               || echo "::warning::could not update the Paper versions of $V (Hangar's website API may have changed)"
+            echo "...and its notes to the GitHub release text"
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+            curl -fsS -o /dev/null -X POST "${auth[@]}" "$INT/versions/version/$pid/$vid/saveDescription" \
+              --data "$(jq -n --rawfile c notes.md '{content: $c}')" \
+              || echo "::warning::could not update the notes of $V (Hangar's website API may have changed)"
           else
             gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Masthead-$V.jar"
             gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md

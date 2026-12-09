@@ -21,6 +21,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with: { name: masthead }
+      # the release text is the version's CHANGELOG.md section (Hangar copies it); GitHub's generated notes if it has none.
       # a tag with a "-" in it (v1.0.0-rc.1) is a pre-release; v1.0.0 is not
-      - run: gh release create "$GITHUB_REF_NAME" Masthead-*.jar SHA256SUMS $(case "$GITHUB_REF_NAME" in *-*) echo --prerelease;; esac) --generate-notes --verify-tag -R "$GITHUB_REPOSITORY"
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_REF_NAME" --jq .content | base64 -d \
+            | awk -v h="## ${GITHUB_REF_NAME#v}" '$0 == h { f = 1; next } /^## / { f = 0 } f' > notes.md
+          if grep -q '[^[:space:]]' notes.md; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" Masthead-*.jar SHA256SUMS $(case "$GITHUB_REF_NAME" in *-*) echo --prerelease;; esac) "${notes[@]}" --verify-tag -R "$GITHUB_REPOSITORY"
         env: { GH_TOKEN: "${{ github.token }}" }
