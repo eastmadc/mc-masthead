@@ -15,8 +15,6 @@ import io.github.eastmadc.masthead.pipeline.GameNotes;
 import io.github.eastmadc.masthead.pipeline.Housekeeping;
 import io.github.eastmadc.masthead.pipeline.State;
 import io.github.eastmadc.masthead.writer.ExchangeWriter;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -66,8 +64,33 @@ public final class Masthead extends JavaPlugin {
     public Settings settings() { return settings; }
 
     // ------------------------------------------------------------ lifecycle
+    private boolean paper;   // false on Spigot or CraftBukkit: onLoad says so once, and Masthead stays off
+
+    @Override
+    public void onLoad() {
+        paper = paperFound();
+        if (!paper) {
+            getLogger().severe("Masthead needs Paper or Purpur 1.21.8 or newer; this server runs " + Bukkit.getName() + " " + Bukkit.getVersion()
+                    + ", so Masthead will not start.");
+        }
+    }
+
+    /**
+     * Paper's dialog API (the letter form), looked up but not initialised: Paper 1.21.6 added it, so every Paper and Paper
+     * fork that passes api-version 1.21.8 has it, and loading it needs Adventure too (Dialog extends Adventure's DialogLike).
+     */
+    private static boolean paperFound() {
+        try {
+            Class.forName("io.papermc.paper.dialog.Dialog", false, Masthead.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
+    }
+
     @Override
     public void onEnable() {
+        if (!paper) { getServer().getPluginManager().disablePlugin(this); return; }   // onLoad said why
         saveDefaultConfig();
         // M1: with a mistake in config.yml nothing is set up (no web server, no recorders, no paper, no join message):
         // default settings would undo the owner's privacy choices. onCommand below answers until a good /masthead reload.
@@ -79,7 +102,7 @@ public final class Masthead extends JavaPlugin {
     @Override
     public boolean onCommand(CommandSender sender, org.bukkit.command.Command command, String label, String[] args) {
         if (command.getName().equals("masthead")) admin(sender, args);
-        else sender.sendMessage(Component.text("The paper is off for now.", NamedTextColor.GRAY));
+        else Say.gray(sender, "The paper is off for now.");
         return true;
     }
 
@@ -144,6 +167,7 @@ public final class Masthead extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (!paper) return;
         if (running.get()) getLogger().warning("The edition was still being written when the server stopped; it will try again after the restart.");
         if (construction != null) construction.stop();
         if (recorder != null) recorder.flushNow();
@@ -402,7 +426,7 @@ public final class Masthead extends JavaPlugin {
     /** try = 1..3 for a scheduled try, Attempts.TRIES + 1 for the plain one, 0 for an op's /masthead now or preview. */
     private void runEdition(LocalDate date, boolean publish, CommandSender who, int attempt, String plainBecause) {
         if (!running.compareAndSet(false, true)) {
-            if (who != null) who.sendMessage(Component.text("An edition is already being written.", NamedTextColor.GRAY));
+            if (who != null) Say.gray(who, "An edition is already being written.");
             return;
         }
         if (attempt > 0) {   // noted before the run: a crash or restart mid-run counts as a failed try
@@ -449,7 +473,7 @@ public final class Masthead extends JavaPlugin {
             if (ok) getLogger().info("edition " + date + ": " + r);
             if (ok) try { Bukkit.getScheduler().runTask(this, () -> rehide(Map.of())); } catch (RuntimeException ignored) { }   // a new name the snapshot showed
             if (who != null) {
-                try { Bukkit.getScheduler().runTask(this, () -> who.sendMessage(Component.text("Edition " + date + ": " + r, NamedTextColor.GREEN))); }
+                try { Bukkit.getScheduler().runTask(this, () -> Say.green(who, "Edition " + date + ": " + r)); }
                 catch (RuntimeException ignored) { }   // the plugin was turned off meanwhile
             }
         }, 20L);   // one second later, so the stats files are written
@@ -460,17 +484,17 @@ public final class Masthead extends JavaPlugin {
     public static final String USAGE = "Use: /masthead status [share] | reload | now | preview | selftest | construction";
 
     private void admin(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("masthead.admin")) { sender.sendMessage(Component.text("Ops only.", NamedTextColor.RED)); return; }
+        if (!sender.hasPermission("masthead.admin")) { Say.red(sender, "Ops only."); return; }
         String sub = args.length > 0 ? args[0].toLowerCase(java.util.Locale.ROOT) : "status";
         if (job == null && !sub.equals("reload")) {   // M1: the server started with a mistake in config.yml
-            sender.sendMessage(Component.text(brokenLine(), NamedTextColor.RED));
+            Say.red(sender, brokenLine());
             return;
         }
         switch (sub) {
             case "reload" -> {
                 Settings before = job == null ? null : settings;   // null: the paper was off (M1), so no name is "newly" hidden
                 if (!loadSettings()) {   // M1: the settings in use stay and the web server is not restarted
-                    sender.sendMessage(Component.text(brokenLine(), NamedTextColor.RED));
+                    Say.red(sender, brokenLine());
                     if (sender instanceof Player) getLogger().severe(brokenLine());
                     return;
                 }
@@ -480,18 +504,18 @@ public final class Masthead extends JavaPlugin {
                     game.forceReload();
                     job.start();
                 }
-                sender.sendMessage(Component.text("Reloaded. " + (configProblems.isEmpty() ? "Settings OK." : configProblems.size() + " problem(s):"), NamedTextColor.GREEN));
-                configProblems.forEach(p -> sender.sendMessage(Component.text(" - " + p, NamedTextColor.YELLOW)));
-                sender.sendMessage(Component.text(writerLine(), NamedTextColor.GOLD));   // as in status: "no API key set" is seen at once
+                Say.green(sender, "Reloaded. " + (configProblems.isEmpty() ? "Settings OK." : configProblems.size() + " problem(s):"));
+                configProblems.forEach(p -> Say.yellow(sender, " - " + p));
+                Say.gold(sender, writerLine());   // as in status: "no API key set" is seen at once
                 String hid = before == null ? "" : newlyHidden(before, settings);
                 if (!hid.isEmpty()) {
-                    sender.sendMessage(Component.text(hid, NamedTextColor.YELLOW));
+                    Say.yellow(sender, hid);
                     if (sender instanceof Player) getLogger().warning(hid);
                 }
                 List<String> restart = restartNeeded(started, settings, startedAliases, aliases());
                 if (!restart.isEmpty()) {
                     String line = "Restart the server for these changes to take effect: " + String.join(", ", restart) + ".";
-                    sender.sendMessage(Component.text(line, NamedTextColor.YELLOW));
+                    Say.yellow(sender, line);
                     if (sender instanceof Player) getLogger().warning(line);
                 }
             }
@@ -500,7 +524,7 @@ public final class Masthead extends JavaPlugin {
             case "selftest" -> game.selftestPublic(sender);
             case "construction" -> construction(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
             case "status" -> status(sender, args.length > 1 && args[1].equalsIgnoreCase("share"));
-            default -> sender.sendMessage(Component.text(USAGE, NamedTextColor.YELLOW));
+            default -> Say.yellow(sender, USAGE);
         }
     }
 
@@ -511,12 +535,12 @@ public final class Masthead extends JavaPlugin {
         if (sub.equals("pause") || sub.equals("resume")) {
             boolean pause = sub.equals("pause");
             if (!State.set(getDataFolder().toPath(), Construction.PAUSE_KEY, pause ? true : null)) {
-                sender.sendMessage(Component.text("state.yml could not be saved; nothing changed.", NamedTextColor.RED));
+                Say.red(sender, "state.yml could not be saved; nothing changed.");
                 return;
             }
             settings = effective(loaded, getDataFolder().toPath());
-            sender.sendMessage(Component.text(pause ? "Construction news paused: nothing about building prints until \"masthead construction resume\"."
-                    : Construction.resumeReply(construction.stoppedBy(), loaded.construction().print()), NamedTextColor.GREEN));
+            Say.green(sender, pause ? "Construction news paused: nothing about building prints until \"masthead construction resume\"."
+                    : Construction.resumeReply(construction.stoppedBy(), loaded.construction().print()));
             return;
         }
         construction.admin(sender, args, loaded.construction().print(), paused);
@@ -538,36 +562,37 @@ public final class Masthead extends JavaPlugin {
     private void status(CommandSender sender, boolean share) {
         Settings s = settings;
         YamlConfiguration st = state();
-        if (share) sender.sendMessage(Component.text("Masthead " + getPluginMeta().getVersion() + ", " + Bukkit.getName() + " " + Bukkit.getVersion(), NamedTextColor.GOLD));
-        if (!configBroken.isEmpty()) sender.sendMessage(Component.text(configBroken, NamedTextColor.RED));   // M1: the last reload was refused
+        if (share) Say.gold(sender, "Masthead " + Say.version(this) + ", " + Bukkit.getName() + " " + Bukkit.getVersion());
+        if (!configBroken.isEmpty()) Say.red(sender, configBroken);   // M1: the last reload was refused
         String web = webStatus(s, share, game.publicUrl);
-        sender.sendMessage(Component.text(s.paper().name() + ": writer " + s.writer().mode() + ", web " + web
+        Say.gold(sender, s.paper().name() + ": writer " + s.writer().mode() + ", web " + web
                 + ", next edition " + s.schedule().time() + ", last " + st.getString("last-edition", "never")
-                + ", today's edition " + game.todayDateForStatus() + (running.get() ? " (writing now)" : ""), NamedTextColor.GOLD));
-        sender.sendMessage(Component.text(writerLine(), NamedTextColor.GOLD));
+                + ", today's edition " + game.todayDateForStatus() + (running.get() ? " (writing now)" : ""));
+        Say.gold(sender, writerLine());
         // not while a paper is being written: a request under way is unsettled until its answer is in
         String ledger = running.get() || !List.of("anthropic", "openai-compatible").contains(s.writer().mode()) ? null
                 : new io.github.eastmadc.masthead.writer.Spend(getDataFolder().toPath().resolve("data").resolve("spend.json"), s.writer().monthlyBudgetUsd(), null).locked();
-        if (ledger != null) sender.sendMessage(Component.text(ledger, NamedTextColor.RED));
+        if (ledger != null) Say.red(sender, ledger);
         if (share) {
             var a = s.alerts();
-            sender.sendMessage(Component.text("API key: " + SettingsLoader.apiKeyStatus(s.writer(), System.getenv("ANTHROPIC_API_KEY"), System.getenv("MASTHEAD_AI_KEY"))
+            Say.gold(sender, "API key: " + SettingsLoader.apiKeyStatus(s.writer(), System.getenv("ANTHROPIC_API_KEY"), System.getenv("MASTHEAD_AI_KEY"))
                     + "; alerts: ntfy " + (a.ntfyUrl().isBlank() ? "not set" : a.ntfyOk() ? "set" : "set, but not a valid http(s) address")
                     + ", Discord " + (a.discordWebhook().isBlank() ? "not set" : a.discordOk() ? "set" : "set, but not a valid http(s) address")
-                    + ", helper pushes worried letters " + (a.helperPushesConcerns() ? "on" : "off"), NamedTextColor.GOLD));
+                    + ", helper pushes worried letters " + (a.helperPushesConcerns() ? "on" : "off"));
         }
-        sender.sendMessage(Component.text(mailroomLine(), s.features().mailroom() ? NamedTextColor.GOLD : NamedTextColor.YELLOW));
-        sender.sendMessage(Component.text(GameNotes.statusLine(construction.stoppedBy(), job.ran(), st.getStringList("last-notes"), Bukkit.getMinecraftVersion()), NamedTextColor.GOLD));
+        if (s.features().mailroom()) Say.gold(sender, mailroomLine());
+        else Say.yellow(sender, mailroomLine());
+        Say.gold(sender, GameNotes.statusLine(construction.stoppedBy(), job.ran(), st.getStringList("last-notes"), Bukkit.getMinecraftVersion()));
         String today = LocalDate.now(zone()).toString();
         if (today.equals(st.getString("edition-attempt-date", "")) && !today.equals(st.getString("last-edition", "")) && !st.getString("edition-last-error", "").isEmpty())
-            sender.sendMessage(Component.text("Today's paper: " + Math.min(st.getInt("edition-attempts", 0), Attempts.TRIES + 1) + " tr(ies) so far, last error: "
-                    + (share ? SettingsLoader.shareSafe(st.getString("edition-last-error", ""), s) : st.getString("edition-last-error", "")), NamedTextColor.YELLOW));
+            Say.yellow(sender, "Today's paper: " + Math.min(st.getInt("edition-attempts", 0), Attempts.TRIES + 1) + " tr(ies) so far, last error: "
+                    + (share ? SettingsLoader.shareSafe(st.getString("edition-last-error", ""), s) : st.getString("edition-last-error", "")));
         boolean names = Concerns.namesInGame(s.alerts()), showNames = names && sender instanceof Player && !share;
         String whoLine = names ? " An admin sees who with /masthead status in game." : " The names went to the owner's alert channel.";
         List<String> worried = concerns.recentNames(LocalDate.now());
         if (!worried.isEmpty()) {
-            if (showNames) sender.sendMessage(Component.text("Worried letters (last 7 days, never printed): " + String.join(", ", worried), NamedTextColor.AQUA));
-            else sender.sendMessage(Component.text("Worried letters (last 7 days, never printed): " + worried.size() + "." + whoLine, NamedTextColor.AQUA));
+            if (showNames) Say.aqua(sender, "Worried letters (last 7 days, never printed): " + String.join(", ", worried));
+            else Say.aqua(sender, "Worried letters (last 7 days, never printed): " + worried.size() + "." + whoLine);
         }
         Map<String, Integer> held = mailroom.heldAlerts();
         if (!held.isEmpty()) {
@@ -575,15 +600,15 @@ public final class Masthead extends JavaPlugin {
             if (showNames) {
                 List<String> who = new ArrayList<>();
                 held.forEach((n, k) -> who.add(n + " (" + k + " more)"));
-                sender.sendMessage(Component.text("Worried letters today not pushed again (limit " + Mailroom.ALERTS_PER_DAY + " a player a day): "
-                        + String.join(", ", who), NamedTextColor.AQUA));
-            } else sender.sendMessage(Component.text(more + " more worried letter(s) today were not pushed again (limit " + Mailroom.ALERTS_PER_DAY
-                    + " a player a day)." + whoLine, NamedTextColor.AQUA));
+                Say.aqua(sender, "Worried letters today not pushed again (limit " + Mailroom.ALERTS_PER_DAY + " a player a day): "
+                        + String.join(", ", who));
+            } else Say.aqua(sender, more + " more worried letter(s) today were not pushed again (limit " + Mailroom.ALERTS_PER_DAY
+                    + " a player a day)." + whoLine);
         }
         int waiting = concerns.waiting();
-        if (waiting > 0) sender.sendMessage(Component.text(waiting + " worried-letter alert(s) waiting to be sent (tried again every 10 minutes).", NamedTextColor.RED));
-        configProblems.forEach(p -> sender.sendMessage(Component.text(" config: " + (share ? SettingsLoader.shareSafe(p, s) : p), NamedTextColor.YELLOW)));
-        if (share) sender.sendMessage(Component.text("Before posting: check for player names and server addresses, and never paste config.yml (it holds your API key and alert addresses).", NamedTextColor.GRAY));
+        if (waiting > 0) Say.red(sender, waiting + " worried-letter alert(s) waiting to be sent (tried again every 10 minutes).");
+        configProblems.forEach(p -> Say.yellow(sender, " config: " + (share ? SettingsLoader.shareSafe(p, s) : p)));
+        if (share) Say.gray(sender, "Before posting: check for player names and server addresses, and never paste config.yml (it holds your API key and alert addresses).");
     }
 
     // ------------------------------------------------------------ small state file (not the owner's config)

@@ -504,7 +504,7 @@ public final class PipelineTest {
                 && sb.construction().forgetAfterDays() == 90 && sb.construction().optedIn().size() >= 9, "example preset: practice run, opt-in list, 90 days");
         // shipped files (build/classes holds the resources)
         String py = new String(PipelineTest.class.getResourceAsStream("/plugin.yml").readAllBytes(), StandardCharsets.UTF_8);
-        check(py.matches("(?s).*version: '1\\.1\\.0(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.1.0, 1.1.0-alpha.N, 1.1.0-beta.N or 1.1.0-rc.N (R14)");
+        check(py.matches("(?s).*version: '1\\.1\\.1(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.1.1, 1.1.1-alpha.N, 1.1.1-beta.N or 1.1.1-rc.N (R14)");
         check(py.contains("authors: [eastmadc]"), "plugin.yml author is the handle, not a real name (R5)");
         String page = io.github.eastmadc.masthead.edition.Pages.index(load(""), new com.google.gson.JsonObject(), "", List.of(), java.time.LocalDate.of(2026, 11, 5), true);
         check(!page.contains("googleapis") && !page.contains("gstatic") && page.contains("Written by an AI"), "the page loads nothing from other websites and says it is AI-written (R7, R11)");
@@ -1450,27 +1450,27 @@ public final class PipelineTest {
             check(adminSrc.contains("case \"" + sub.group(1) + "\" ->") && io.github.eastmadc.masthead.Masthead.USAGE.contains(" " + sub.group(1)),
                     "/masthead " + sub.group(1) + " has its own case and is in the usage line");
         }
-        check(subs == 6 && adminSrc.contains("default -> sender.sendMessage(Component.text(USAGE,") && !adminSrc.contains("default -> status("),
+        check(subs == 6 && adminSrc.contains("default -> Say.yellow(sender, USAGE);") && !adminSrc.contains("default -> status("),
                 "an unknown /masthead word prints the usage line, not the status");
         // C4: /masthead reload also shows the writer line that status shows, so "Settings OK" is never the whole answer
         String reloadSrc = adminSrc.substring(adminSrc.indexOf("case \"reload\" ->"), adminSrc.indexOf("case \"now\" ->"));
-        check(reloadSrc.indexOf("\"Reloaded. \"") > 0 && reloadSrc.indexOf("sender.sendMessage(Component.text(writerLine(),") > reloadSrc.indexOf("\"Reloaded. \"")
+        check(reloadSrc.indexOf("\"Reloaded. \"") > 0 && reloadSrc.indexOf("Say.gold(sender, writerLine());") > reloadSrc.indexOf("\"Reloaded. \"")
                 && SettingsLoader.writerLine(load("writer:\n  mode: anthropic\n").writer(), null).equals("Writer: anthropic (no API key set: plain edition)"),
                 "reload shows the writer line (no API key: plain edition)");
         // I1: the reload compares the list from before with the new one and shows the line; not on the first good reload
         // after a broken start, when no paper was running under the old list
         check(reloadSrc.indexOf("Settings before = job == null ? null : settings;") > 0 && reloadSrc.indexOf("Settings before = job == null ? null : settings;") < reloadSrc.indexOf("loadSettings()")
                 && reloadSrc.indexOf("String hid = before == null ? \"\" : newlyHidden(before, settings);") > reloadSrc.indexOf("\"Reloaded. \"")
-                && reloadSrc.contains("if (!hid.isEmpty()) {") && reloadSrc.indexOf("sender.sendMessage(Component.text(hid,") > reloadSrc.indexOf("newlyHidden(before, settings)"),
+                && reloadSrc.contains("if (!hid.isEmpty()) {") && reloadSrc.indexOf("Say.yellow(sender, hid);") > reloadSrc.indexOf("newlyHidden(before, settings)"),
                 "reload shows the newly-hidden line");
         // C6: status share names the server software that runs (Purpur is not "Paper")
         String statusSrc = mhSrc.substring(mhSrc.indexOf("private void status("), mhSrc.indexOf("YamlConfiguration state()"));
-        check(statusSrc.contains("getPluginMeta().getVersion() + \", \" + Bukkit.getName() + \" \" + Bukkit.getVersion()") && !statusSrc.contains("\", Paper \""),
+        check(statusSrc.contains("Say.version(this) + \", \" + Bukkit.getName() + \" \" + Bukkit.getVersion()") && !statusSrc.contains("\", Paper \""),
                 "status share takes the server's name from the server");
         // W2: status shows a locked spend ledger (Spend.locked() has its own test), for the paid writers and not while a paper is being written
         check(statusSrc.contains("String ledger = running.get() || !List.of(\"anthropic\", \"openai-compatible\").contains(s.writer().mode()) ? null")
                 && statusSrc.contains("resolve(\"data\").resolve(\"spend.json\"), s.writer().monthlyBudgetUsd(), null).locked();")
-                && statusSrc.contains("if (ledger != null) sender.sendMessage(Component.text(ledger, NamedTextColor.RED));"), "status shows a locked spend ledger");
+                && statusSrc.contains("if (ledger != null) Say.red(sender, ledger);"), "status shows a locked spend ledger");
         // CC-9: private files are 600 from the moment they exist, and written in one step
         Path priv = d.resolve("ip-players.txt");
         Housekeeping.writePrivate(priv, "1.2.3.4 Kid_1\n");

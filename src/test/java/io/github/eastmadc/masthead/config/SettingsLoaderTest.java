@@ -241,10 +241,10 @@ public final class SettingsLoaderTest {
                 && oc.contains("return configBroken + (job == null ? \" Masthead stays off until then.\" : \"\");"));
         check("M1: after a broken start /masthead still reaches its commands, and only reload gets past the mistake",
                 oc.contains("if (command.getName().equals(\"masthead\")) admin(sender, args);")
-                        && ad.contains("if (job == null && !sub.equals(\"reload\")) {") && ad.contains("sender.sendMessage(Component.text(brokenLine(), NamedTextColor.RED));"));
-        check("M1: a refused reload tells the sender", rl.indexOf("sender.sendMessage(Component.text(brokenLine(), NamedTextColor.RED));") > rl.indexOf("if (!loadSettings()) {")
-                && rl.indexOf("sender.sendMessage(Component.text(brokenLine(), NamedTextColor.RED));") < rl.indexOf("return;"));
-        check("M1: status says why", su.contains("if (!configBroken.isEmpty()) sender.sendMessage(Component.text(configBroken, NamedTextColor.RED));"));
+                        && ad.contains("if (job == null && !sub.equals(\"reload\")) {") && ad.contains("Say.red(sender, brokenLine());"));
+        check("M1: a refused reload tells the sender", rl.indexOf("Say.red(sender, brokenLine());") > rl.indexOf("if (!loadSettings()) {")
+                && rl.indexOf("Say.red(sender, brokenLine());") < rl.indexOf("return;"));
+        check("M1: status says why", su.contains("if (!configBroken.isEmpty()) Say.red(sender, configBroken);"));
         check("M1: Bukkit's reloadConfig (empty config on a mistake) is called in one place only", mh.split("reloadConfig\\(\\)", -1).length == 2 && !mh.contains("getConfig().load"));
 
         // ---- C1: a number or true/false setting that is something else is reported; in quotes it is used

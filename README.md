@@ -96,8 +96,10 @@ Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masth
 
 Does **not** run on Spigot or CraftBukkit (Masthead uses Paper's own features, such as rich chat text and the letter
 form), on Folia (Folia only loads plugins built for it), or on vanilla or Fabric servers (they can't run Bukkit plugins).
+On Spigot the server still downloads the library first; then Masthead stops with one line that says it needs Paper.
 Two mod-and-plugin servers, Youer 26.3 and Arclight 26.1.2, worked in a quick test but are not supported: if
-something breaks there, try it on Paper first. If the console says `Unsupported API version 1.21.8`, the server is
+something breaks there, try it on Paper first. On Arclight the letter form opens but its Send button does nothing;
+players can write `/letter <text>` instead. If the console says `Unsupported API version 1.21.8`, the server is
 older than Paper 1.21.8 and Masthead does not load.
 
 The first start needs internet: the server downloads the Anthropic library and its parts from Maven Central, even

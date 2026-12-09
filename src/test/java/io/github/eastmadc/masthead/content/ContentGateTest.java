@@ -77,6 +77,9 @@ public final class ContentGateTest {
         byte[] b = Files.readAllBytes(Path.of("build/classes/io/github/eastmadc/masthead/Masthead.class"));
         int major = (b[6] & 0xff) << 8 | b[7] & 0xff;
         check(major == 65, "J1(e2): build/classes/.../Masthead.class has class file major " + major + ", not 65 (Java 21): the link compile must write to its own folder");
+        // 1.1.1: Spigot checks Masthead.class while loading it, so one Adventure or Paper type there is a stack trace instead of the "needs Paper" line
+        String names = new String(b, java.nio.charset.StandardCharsets.ISO_8859_1);
+        check(!names.contains("net/kyori/") && !names.contains("io/papermc/"), "Masthead.class names an Adventure or Paper type: send coloured text through Say");
     }
 
     /** A9: Stats.EGGS is the union of the game's #minecraft:eggs item tag over every committed fixture. */

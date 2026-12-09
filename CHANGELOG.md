@@ -2,6 +2,12 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.1.1
+
+Fixed
+- On Spigot or CraftBukkit, Masthead now stops with one plain console line that says it needs Paper or Purpur 1.21.8 or
+  newer, instead of a long error that never said why. The server still downloads the Anthropic library first.
+
 ## 1.1.0
 
 Fixed
