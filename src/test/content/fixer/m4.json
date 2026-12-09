@@ -1,0 +1,15 @@
+{
+  "stats": {
+    "minecraft:killed": {
+      "minecraft:puffer_fish": 3,
+      "minecraft:cod_mob": 4,
+      "minecraft:evocation_illager": 5,
+      "minecraft:snowman": 6,
+      "minecraft:illager_beast": 7
+    },
+    "minecraft:killed_by": {
+      "minecraft:vindication_illager": 2
+    }
+  },
+  "DataVersion": 1482
+}

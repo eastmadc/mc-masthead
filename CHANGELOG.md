@@ -2,6 +2,43 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.1.0
+
+Fixed
+- On Minecraft 26.x, digging grass, icicles, the new ice blocks or sulfur-cave blocks near a build no longer counts as
+  breaking it.
+- On every version: digging plants near a build no longer counts as breaking it, copper chests and straw beds are
+  recognised, and reported breaks are described as possibly accidental. The writer is told never to say one was on
+  purpose.
+- With an AI writer, Frostbite and Parched mob farms are no longer mistaken for other builds.
+- Updating a world from Minecraft 1.21.8: chain counts carry over to iron chain. Install this before or soon after the
+  update: players who have not logged in since are still covered.
+- Eggs thrown now counts blue and brown eggs.
+- A "Building check" line for a build damaged by an explosion now says "blown up by an explosion", instead of
+  guessing a bed, respawn anchor, end crystal or ghast.
+
+Changed
+- Goofy deaths are now called only when the game's death message names nobody, no player hit the victim just before
+  and no mob was after them, so they show up less often. Deaths where a player froze to death, burned to death or fell
+  out of the world are never goofy.
+- New mobs, blocks and items are counted from the first day, as ordinary kills and blocks, and so are new distances.
+  Other new game stats wait until Masthead has reviewed them, and `/masthead status` says what Masthead held back and
+  why.
+- Vanilla advancements Masthead has no price for now score by type (challenges 50, goals 30). On a Minecraft version
+  newer than Masthead, goofy deaths pause until you update, and `/masthead status` says so.
+- Paper 26.4 folds spigot.yml into config/paper-global.yml, so the hint shown when letters cannot be kept out of the
+  server log now names the new setting (`logging.command-execution`) as well as the old one.
+- A player's shot (an arrow, a trident and the like) that hurts another player is now a Police Blotter line.
+- Riding someone else's tamed animal counts for any tamed ride (a nautilus, for example), not only the horse family.
+- The owner page has an Other kills row for the kills the other rows leave out, and a Diamond spear row.
+- A two-word `paper.watch-animal`, such as `copper golem`, now finds its kills.
+- The paper-is-out push also carries Masthead's new notes on game content, the ones `/masthead status` shows.
+- With an AI writer, each saved build kind is asked once more (at most 30 builds per paper), so an older build's kind
+  can change.
+- If this server's block tags look wrong (a datapack that changes block tags can cause this), building news stops and
+  `/masthead status` says why. It starts again by itself at a restart once that is fixed; the rest of the paper keeps
+  going.
+
 ## 1.0.3
 
 Added
@@ -15,13 +52,14 @@ Fixed
 - A Sunday paper whose Permit tracker listed a mushroom farm, nether portal or nether wart farm was always refused,
   so the whole paper fell back to the plain one. The tracker's build names now pass like the day's stories do.
 - A guessed "his", "him" or "man", "guy", "girl" and the like is swapped for their/them or "player" instead of
-  sending the paper back, only in the sentence that guessed. A guessed he, she or her still sends the paper back for a
-  rewrite (the verb or the "them"/"their" would be a guess).
+  sending the paper back, only in the sentence that guessed. A guessed he, she or her, or a "his" with nothing after it in the sentence ("the pick was his."), still sends the
+  paper back for a rewrite (the verb or the "them"/"their" would be a guess).
 - One bad line no longer costs the whole paper as easily: outside the construction section a bad table row is cut on
   its own, and as a last try the paper is kept without its construction section.
 - Builds that shared one permit number (the opening's Town Survey grouped them) now get one number each; the one printed
   most, then the biggest, keeps it. The Permit tracker showed "Permit #4" twice.
 - A ribbon-cutting award said "after 1 days of building".
+- A tip no longer shows "From the tip line:" twice when the AI editor wrote the label itself.
 - A paper kept without its construction section (dropped, cut, or never written) no longer counts the day's
   construction stories as printed: the ribbon-cutting, demolition and rebuild stories wait for the next paper.
   Known limits: a brand-new build's permit number stays, so its "new permit" story is lost that day; and an opening

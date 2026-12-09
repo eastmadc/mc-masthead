@@ -36,7 +36,7 @@ public final class SmokeTest {
                 Files.writeString(s.resolve("00000000-0000-0000-0000-00000000000" + u + ".json"),
                         "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":" + play + ",\"minecraft:deaths\":" + (i * 3)
                                 + "},\"minecraft:killed\":{\"minecraft:cow\":" + cows + ",\"minecraft:chicken\":9},"
-                                + "\"minecraft:used\":{\"minecraft:egg\":" + (50 + 200 * i) + "}}}");
+                                + "\"minecraft:used\":{\"minecraft:egg\":" + (50 + 200 * i) + "},\"minecraft:crafted\":{\"minecraft:red_bed\":" + (1 + i) + "}}}");
             }
         }
         Files.createDirectories(dir.resolve("events"));
@@ -86,6 +86,7 @@ public final class SmokeTest {
                 new Settings.Features(true, true, true, true, 3, "backup.txt"), d.alerts());
         JsonObject f = new FactsBuilder(dir, s).paperBuild("test-build").build(day, at);
         String all = FactsBuilder.GSON.toJson(f);
+        check("the invariant walker (a crafted red_bed passes): " + UpgradeTest.walkProblems(f), UpgradeTest.walkProblems(f).isEmpty() && all.contains("red_bed"));
 
         check("weekly on Sunday", f.get("edition").getAsString().equals("weekly"));
         check("hidden player never appears", !all.toLowerCase().contains("hidden_x"));
@@ -133,6 +134,7 @@ public final class SmokeTest {
         Files.delete(dir.resolve("data").resolve(day + ".json"));
         JsonObject f3 = new FactsBuilder(dir, s).writeTo(null).build(day, at);
         check("not carried: a 5-day-old letter is not read", !f3.get("mailbag_candidates").toString().contains("an old letter"));
+        check("the invariant walker, the other runs", UpgradeTest.walkProblems(f2).isEmpty() && UpgradeTest.walkProblems(f3).isEmpty());
         check("writeTo(null) writes no facts file", !Files.exists(dir.resolve("data").resolve(day + ".json")));
         // the old-line check keeps player names with digits
         check("old line: player names with digits are fine", !Events.typedText("Bob_22 was slain by Alice_1", "Bob_22", "Alice_1", java.util.Set.of("Bob_22", "Alice_1"))

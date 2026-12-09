@@ -1,0 +1,17 @@
+{
+  "DataVersion": 5136,
+  "stats": {
+    "minecraft:custom": {
+      "minecraft:play_time": 20,
+      "minecraft:walk_on_water_one_cm": 100
+    },
+    "minecraft:mined": {
+      "minecraft:kelp": 10,
+      "minecraft:kelp_plant": 5
+    },
+    "minecraft:used": {
+      "minecraft:melon": 2,
+      "minecraft:melon_slice": 9
+    }
+  }
+}

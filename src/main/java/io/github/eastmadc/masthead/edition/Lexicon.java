@@ -438,7 +438,8 @@ public final class Lexicon {
                         String got = null;
                         for (JsonElement a : PyJson.arr(f.get("advancements"))) {
                             JsonArray pa = PyJson.arr(a);
-                            if (pa.size() == 2 && p.getKey().equals(PyJson.strOr(pa.get(0), "")) && ((List<Object>) e.getValue()).contains(PyJson.strOr(pa.get(1), "")))
+                            if (pa.size() == 2 && p.getKey().equals(PyJson.strOr(pa.get(0), ""))
+                                    && ((List<Object>) e.getValue()).stream().anyMatch(x -> norm(String.valueOf(x)).equals(norm(PyJson.strOr(pa.get(1), "")))))
                                 got = PyJson.strOr(pa.get(1), "");
                         }
                         if (got == null) ok = false; else because.add("\"" + got + "\"");
@@ -457,6 +458,11 @@ public final class Lexicon {
             if (ok) out.add(p.getKey() + ": " + String.join(", ", because));
         }
         return out;
+    }
+
+    /** F2: a title as lowercase letters and digits only, so a punctuation change ("Uh Oh" to "Uh-Oh") still matches. */
+    public static String norm(String s) {
+        return s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
     }
 
     /** Boards where the top spot is losing: never a race or a fumble. */

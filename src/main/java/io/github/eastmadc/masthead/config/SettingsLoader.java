@@ -478,7 +478,7 @@ public final class SettingsLoader {
     private static String word(ConfigurationSection c, String k, String def, Consumer<String> warn) {
         String v = c.getString(k, def).trim().toLowerCase(Locale.ROOT);
         if (!v.matches("[a-z_ ]{2,30}")) { warn.accept(k + ": use a plain animal name like 'chicken'"); return def; }
-        return v;
+        return v.replace(' ', '_');   // the stats key ("copper golem" -> copper_golem), so kill counts find it
     }
 
     private static boolean flag(ConfigurationSection c, String k, boolean def, Consumer<String> warn) {

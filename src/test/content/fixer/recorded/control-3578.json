@@ -1,0 +1,25 @@
+{
+  "DataVersion": 5136,
+  "stats": {
+    "minecraft:custom": {
+      "minecraft:jump": 10,
+      "minecraft:play_time": 72000
+    },
+    "minecraft:killed": {
+      "minecraft:zombie": 4
+    },
+    "minecraft:mined": {
+      "minecraft:iron_chain": 7,
+      "minecraft:short_grass": 5000,
+      "minecraft:stone": 100
+    },
+    "minecraft:picked_up": {
+      "minecraft:turtle_scute": 9
+    },
+    "minecraft:used": {
+      "minecraft:iron_chain": 2,
+      "minecraft:short_grass": 40,
+      "minecraft:turtle_scute": 3
+    }
+  }
+}

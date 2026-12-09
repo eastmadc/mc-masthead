@@ -7,8 +7,11 @@ import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.event.HoverEvent;
 
+import io.github.eastmadc.masthead.pipeline.GameNotes;
+
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * T5: a death message as the game builds it (pieces with hover cards) loses the name tag and the renamed weapon before it
@@ -42,8 +45,38 @@ public final class DeathTextTest {
                 List.of(new String[]{"base 1200", "Zombie"}, new String[]{"Bad Word 777", "Diamond Sword"}))
                 .equals("Alice_1 was slain by Zombie using [Diamond Sword]"), "replaceTyped");
         check(DeathText.pretty("minecraft:cave_spider").equals("Cave Spider") && DeathText.pretty("trident").equals("Trident"), "pretty");
+        check(DeathText.base("death.attack.explosion.player.item").equals("death.attack.explosion")
+                && DeathText.base("death.attack.player.item").equals("death.attack.player")
+                && DeathText.base("death.attack.badRespawnPoint.message").equals("death.attack.badRespawnPoint")
+                && DeathText.base("death.fell.killer").equals("death.fell.killer"), "death bases");
         ipPlayers();
+        titles();
         System.out.println("DeathTextTest PASS");
+    }
+
+    /** C2: an advancement title with a raw key in it becomes the prettified id; Recorder declares no Adventure subtype. */
+    static void titles() {
+        java.util.function.Function<Component, String> plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()::serialize;
+        String id = "somepack:foo/new_thing";
+        GameNotes.clear();
+        check(DeathText.title(Component.translatable("advancements.story.iron_tools.title"), "minecraft:story/iron_tools", c -> "Isn't It Iron Pick?")
+                .equals("Isn't It Iron Pick?"), "a known key keeps the game text");
+        check(DeathText.title(Component.translatable("advancements.somepack.new_thing.title"), id, plain).equals("New Thing"), "an unknown root key: the pretty id");
+        check(DeathText.title(Component.text("").append(Component.translatable("somepack.title.new")), id, plain).equals("New Thing"),
+                "the array shape with an unknown child key: the pretty id");
+        check(DeathText.title(Component.translatable("Gem Hunter"), id, plain).equals("Gem Hunter")
+                && DeathText.title(Component.translatable("Overkill"), id, plain).equals("Overkill"), "plain English as the key keeps its text");
+        check(DeathText.title(Component.translatable("my_title"), id, plain).equals("New Thing"), "my_title: the pretty id");
+        check(DeathText.title(Component.translatable("somepack.title.x", "Fallback Title"), id, plain).equals("Fallback Title"), "a fallback keeps its text");
+        check(DeathText.title(Component.translatable("advancements.pack.gem.title", "advancements.pack.gem.title"), "pack:gem", plain).equals("Gem"),
+                "a fallback that is the key itself: the pretty id");
+        check(DeathText.title(Component.text("Boom"), id, c -> { throw new NoSuchMethodError("plain"); }).equals("New Thing"), "a broken plain: the pretty id");
+        check(GameNotes.statusLine(null, true, List.of(), "26.4").contains("does not work on this server version: advancement titles"), "status names advancement titles");
+        GameNotes.clear();
+        // Paper reflects every method a Listener declares: one with a missing Adventure type in its signature stops them all
+        for (java.lang.reflect.Method m : Recorder.class.getDeclaredMethods())
+            for (Class<?> c : java.util.stream.Stream.concat(Stream.of(m.getReturnType()), Stream.of(m.getParameterTypes())).toList())
+                check(c != TranslatableComponent.class && c != TranslationArgument.class, "Recorder." + m.getName() + " names " + c.getSimpleName());
     }
 
     /** Every piece of literal text in the component, including translation arguments. */

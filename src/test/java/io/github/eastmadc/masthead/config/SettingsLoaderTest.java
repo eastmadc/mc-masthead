@@ -57,6 +57,8 @@ public final class SettingsLoaderTest {
         check("sign-names: off unless turned on", !load("").construction().signNames() && shipped.contains("  sign-names: false\n")
                 && load("construction:\n  sign-names: true\n").construction().signNames());
 
+        // paper.watch-animal is read as the stats key, so kill counts of a two-word mob are found
+        check("watch-animal: happy ghast is the key happy_ghast", load("paper:\n  watch-animal: happy ghast\n").paper().watchAnimal().equals("happy_ghast"));
         // paper.language: en-US | en-GB in common spellings; anything else is en-US with a warning
         check("language: missing is en-US", load("").paper().language().equals("en-US"));
         for (String v : java.util.List.of("en-US", "en-us", "en_US", "US", "usa", "American"))

@@ -17,7 +17,8 @@ import java.time.LocalDate;
  *   check   DATA.json FRAG DATE            -> fact-check line
  *   mail    DATA.json DESK.json DATE       -> mailbag json, then letters and tips
  *   render  STATE DATE FRAG OUTDIR [SINCE] -> STATE/editions/DATE.html written; OUTDIR/{index,players,owner}.html, game.json, mailbag.json
- *   kinds   CARDS.json                     -> the kinds desk's exact prompt (CARDS = a JSON array of cards; any "id" is replaced)
+ *   kinds   CARDS.json                     -> the kinds desk's exact prompt on the newest fixture's mob groups (CARDS = a JSON array of
+ *                                             cards; any "id" is replaced)
  *   site-cards CONSTRUCTION_DIR DATE [WORLD_UUID=SEED ...]
  *                                          -> the prompt the plugin would send for DATE from a server's construction folder (folded
  *                                             on a copy; the folder is never changed); "A = build 9" lines and notes on stderr
@@ -45,7 +46,7 @@ public final class GoldenTool {
                     c.remove("id");
                     cards.add(c);
                 }
-                System.out.println(io.github.eastmadc.masthead.construction.KindDesk.prompt(cards));
+                System.out.println(io.github.eastmadc.masthead.construction.KindDesk.prompt(cards, io.github.eastmadc.masthead.construction.SiteCards.adds()));
             }
             case "site-cards" -> {
                 var r = io.github.eastmadc.masthead.construction.SiteCards.run(Path.of(a[1]), LocalDate.parse(a[2]),

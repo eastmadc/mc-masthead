@@ -1,0 +1,15 @@
+{
+  "DataVersion": 5136,
+  "stats": {
+    "minecraft:killed": {
+      "minecraft:cod": 4,
+      "minecraft:evoker": 5,
+      "minecraft:pufferfish": 3,
+      "minecraft:ravager": 7,
+      "minecraft:snow_golem": 6
+    },
+    "minecraft:killed_by": {
+      "minecraft:vindicator": 2
+    }
+  }
+}

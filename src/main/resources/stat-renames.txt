@@ -1,0 +1,16 @@
+broken chain iron_chain
+crafted chain iron_chain
+custom play_one_minute play_time
+dropped chain iron_chain
+killed zombie_pigman zombified_piglin
+killed_by zombie_pigman zombified_piglin
+mined chain iron_chain
+mined grass short_grass
+mined grass_path dirt_path
+picked_up chain iron_chain
+picked_up scute turtle_scute
+used chain iron_chain
+used grass short_grass
+used grass_path dirt_path
+used scute turtle_scute
+used zombie_pigman_spawn_egg zombified_piglin_spawn_egg

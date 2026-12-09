@@ -10,8 +10,11 @@ import java.util.Set;
 public final class Kinds {
     private Kinds() {}
 
-    /** The kinds list version: 2 = the 56 kinds of alpha.21, 3 = hoglin_farm (alpha.32). An AI answer from an older list is asked again once. */
-    public static final int LIST = 3;
+    /**
+     * The kinds list version: 2 = the 56 kinds of alpha.21, 3 = hoglin_farm (alpha.32), 4 = mob-farm lines built from the
+     * learned map (1.1.0). An AI answer from an older list is asked again once.
+     */
+    public static final int LIST = 4;
 
     /** Every kind that may print, be filed (/news build kind) or come from the AI. Never "build" or "structure". */
     public static final List<String> ALL = List.of("house", "base", "storage", "tower", "castle", "library", "greenhouse", "enchanting_room", "brewing_room",

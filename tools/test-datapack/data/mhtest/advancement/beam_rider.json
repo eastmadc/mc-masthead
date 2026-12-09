@@ -1,0 +1,2 @@
+{"parent": "minecraft:adventure/root", "display": {"icon": {"id": "minecraft:glowstone_dust"}, "title": "Rode the Beam", "description": "A literal title: Masthead prints it as written",
+  "frame": "challenge", "announce_to_chat": true}, "criteria": {"granted": {"trigger": "minecraft:impossible"}}}

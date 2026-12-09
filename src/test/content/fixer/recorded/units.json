@@ -1,0 +1,14 @@
+{
+  "formatters": {
+    "DEFAULT": "123,457",
+    "DISTANCE": "1.23 km",
+    "DIVIDE_BY_TEN": "12345.70",
+    "TIME": "1.71 h"
+  },
+  "stats": {
+    "minecraft:damage_dealt": "12345.70",
+    "minecraft:fly_one_cm": "1.23 km",
+    "minecraft:jump": "123,457",
+    "minecraft:play_time": "1.71 h"
+  }
+}

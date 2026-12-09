@@ -4,10 +4,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.event.HoverEvent;
+import io.github.eastmadc.masthead.pipeline.GameNotes;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * Takes the words players type out of a death message before it is stored: a mob's name tag and a renamed weapon become
@@ -71,5 +74,38 @@ public final class DeathText {
             b.append(w.substring(0, 1).toUpperCase(Locale.ROOT)).append(w.substring(1).toLowerCase(Locale.ROOT));
         }
         return b.isEmpty() ? "Something" : b.toString();
+    }
+
+    private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_.:-]*[._:][A-Za-z0-9_.:-]*");
+
+    /**
+     * C2: an advancement's title as the server prints it, or its prettified id when that text shows a raw translation key
+     * (a datapack title with no English here). Here and not in Recorder: Paper reflects every method a Listener declares,
+     * and a missing Adventure type in one of their signatures would stop all of Recorder's handlers.
+     */
+    public static String title(Component title, String id, Function<Component, String> plain) {
+        String pretty = pretty(id.substring(id.lastIndexOf('/') + 1));
+        try {
+            String text = plain.apply(title);
+            return rawKey(title, text) ? pretty : text;
+        } catch (RuntimeException | LinkageError e) {
+            GameNotes.broken("advancement titles", e);
+            return pretty;
+        }
+    }
+
+    /** A translatable whose identifier-shaped key shows in the text, anywhere in the tree (a fallback that is the key shows it too). */
+    private static boolean rawKey(Component c, String text) {
+        return c instanceof TranslatableComponent t && (KEY.matcher(t.key()).matches() && text.contains(t.key())
+                || t.arguments().stream().anyMatch(a -> a.value() instanceof Component ac && rawKey(ac, text)))
+                || c.children().stream().anyMatch(k -> rawKey(k, text));
+    }
+
+    /** A death key without its trailing ".player", ".item" or ".message" parts, kept to at least three parts. */
+    public static String base(String dk) {
+        String b = dk;
+        while (b.split("\\.", -1).length > 3 && (b.endsWith(".player") || b.endsWith(".item") || b.endsWith(".message")))
+            b = b.substring(0, b.lastIndexOf('.'));
+        return b;
     }
 }

@@ -11,6 +11,7 @@ import io.github.eastmadc.masthead.notify.Concerns;
 import io.github.eastmadc.masthead.notify.Notifier;
 import io.github.eastmadc.masthead.pipeline.Attempts;
 import io.github.eastmadc.masthead.pipeline.EditionJob;
+import io.github.eastmadc.masthead.pipeline.GameNotes;
 import io.github.eastmadc.masthead.pipeline.Housekeeping;
 import io.github.eastmadc.masthead.pipeline.State;
 import io.github.eastmadc.masthead.writer.ExchangeWriter;
@@ -515,8 +516,7 @@ public final class Masthead extends JavaPlugin {
             }
             settings = effective(loaded, getDataFolder().toPath());
             sender.sendMessage(Component.text(pause ? "Construction news paused: nothing about building prints until \"masthead construction resume\"."
-                    : "Construction news resumed: building news prints from the next paper." + (loaded.construction().print() ? "" : " (config.yml still has construction print: false.)"),
-                    NamedTextColor.GREEN));
+                    : Construction.resumeReply(construction.stoppedBy(), loaded.construction().print()), NamedTextColor.GREEN));
             return;
         }
         construction.admin(sender, args, loaded.construction().print(), paused);
@@ -557,6 +557,7 @@ public final class Masthead extends JavaPlugin {
                     + ", helper pushes worried letters " + (a.helperPushesConcerns() ? "on" : "off"), NamedTextColor.GOLD));
         }
         sender.sendMessage(Component.text(mailroomLine(), s.features().mailroom() ? NamedTextColor.GOLD : NamedTextColor.YELLOW));
+        sender.sendMessage(Component.text(GameNotes.statusLine(construction.stoppedBy(), job.ran(), st.getStringList("last-notes"), Bukkit.getMinecraftVersion()), NamedTextColor.GOLD));
         String today = LocalDate.now(zone()).toString();
         if (today.equals(st.getString("edition-attempt-date", "")) && !today.equals(st.getString("last-edition", "")) && !st.getString("edition-last-error", "").isEmpty())
             sender.sendMessage(Component.text("Today's paper: " + Math.min(st.getInt("edition-attempts", 0), Attempts.TRIES + 1) + " tr(ies) so far, last error: "

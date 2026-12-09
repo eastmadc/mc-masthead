@@ -2,6 +2,9 @@ package io.github.eastmadc.masthead.facts;
 
 import io.github.eastmadc.masthead.config.Settings;
 import io.github.eastmadc.masthead.config.SettingsLoader;
+import io.github.eastmadc.masthead.construction.Families;
+import io.github.eastmadc.masthead.construction.KeyRules;
+import io.github.eastmadc.masthead.content.Fixtures;
 import io.github.eastmadc.masthead.edition.FactCheck;
 import io.github.eastmadc.masthead.edition.Fallback;
 import io.github.eastmadc.masthead.edition.StylePrompt;
@@ -42,9 +45,9 @@ public final class BuildingTest {
         after.put("b", used("jungle_planks", 70, "chest", 4));
         // Cara: 63 blocks: counts in the total, not listed
         after.put("c", used("oak_planks", 63));
-        // Dan: stats reset (fewer than yesterday): never negative; 100 new dirt still counts
+        // Dan: 100 new dirt beside an old cobblestone count
         before.put("d", used("cobblestone", 5000));
-        after.put("d", used("cobblestone", 10, "dirt", 100));
+        after.put("d", used("cobblestone", 5000, "dirt", 100));
         // Hidden: placed lots, but privacy.hide-players
         after.put("h", used("cobblestone", 9000));
         // Eve: 5% rule: 1000 spruce, 49 glass (under 5%), 61 torches (over 5%), 40 dirt (under)
@@ -71,7 +74,7 @@ public final class BuildingTest {
                 eve.get("materials").toString().equals("[{\"what\":\"spruce\",\"blocks\":1000},{\"what\":\"torch\",\"blocks\":61}]"));
         JsonObject bob = b.getAsJsonArray("builders").get(3).getAsJsonObject();
         check("jungle wood and chests are counted but never named", bob.get("blocks_today").getAsLong() == 64 && bob.getAsJsonArray("materials").isEmpty());
-        check("dirt after a stats reset: 100, not negative", b.getAsJsonArray("builders").get(2).getAsJsonObject().get("blocks_today").getAsLong() == 100);
+        check("new dirt beside an old count: 100", b.getAsJsonArray("builders").get(2).getAsJsonObject().get("blocks_today").getAsLong() == 100);
         check("leaderboard: top 3 as [name, blocks]", b.get("leaders").toString().equals("[[\"Alice_a\",1760],[\"Eve_e\",1150],[\"Dan_d\",100]]"));
         check("only the known keys (no place, no time)", keys(b, "", new ArrayList<>()).stream().allMatch(k -> k.matches(
                 "blocks_today|builders|leaders|builders\\[]\\.(name|blocks_today|materials)|builders\\[]\\.materials\\[]\\.(what|blocks)")));
@@ -96,6 +99,10 @@ public final class BuildingTest {
         Path quiet = Files.createTempDirectory("building-quiet");
         world(quiet, Map.of("a", used("oak_planks", 10)), Map.of("a", used("oak_planks", 73)));
         check("nobody at 64: no report", !facts(quiet, true, List.of()).has("building"));
+        // a stats reset (a count went down) rebases used for that player (U1): nothing of theirs counts that day, never a negative or a gain
+        Path reset = Files.createTempDirectory("building-reset");
+        world(reset, Map.of("a", used("cobblestone", 5000)), Map.of("a", used("cobblestone", 10, "dirt", 100)));
+        check("a stats reset: no report from it", !facts(reset, true, List.of()).has("building"));
         // first edition (no snapshot to compare with): no report
         Path first = Files.createTempDirectory("building-first");
         world(first, null, Map.of("a", used("oak_planks", 5000)));
@@ -234,6 +241,21 @@ public final class BuildingTest {
                 Files.readString(Path.of("src/main/resources/config.yml")))).getBoolean("features.building-report", false));
         check("old 6-value Features: report off (golden facts unchanged)", !new Settings.Features(true, true, true, true, 3, "").buildingReport());
 
+        // G5: a concrete or wool slab, stair or wall is named as the Building Report names it; pale moss carpet stays unnamed
+        for (String k : List.of("white_concrete_slab", "red_wool_stairs", "lime_concrete_wall"))
+            check("G5: " + k + " -> " + Building.family(k), Building.family(k).equals(Families.family(k, KeyRules.BUILT, x -> false)));
+        check("G5: pale_moss_carpet is never named", Families.family("pale_moss_carpet", KeyRules.BUILT, x -> false) == null);
+        // G11: 26.4's new block families hint at a place, so neither list names them
+        for (JsonObject f : Fixtures.each()) {
+            Set<String> ids = new java.util.HashSet<>();
+            f.getAsJsonArray("block").forEach(e -> ids.add(e.getAsString().substring(10)));
+            for (String k : List.of("polished_calcite_bricks", "snow_bricks", "packed_ice_bricks", "sulfur_bricks", "polished_cinnabar"))
+                if (ids.contains(k)) check("G11: " + k + " is never named", Families.family(k, KeyRules.BUILT, ids::contains) == null && Building.family(k) == null);
+        }
+        Set<String> newest = new java.util.HashSet<>();
+        Fixtures.newest().getAsJsonArray("block").forEach(e -> newest.add(e.getAsString().substring(10)));
+        check("G11: every new family's block is in the newest fixture",
+                newest.containsAll(List.of("polished_calcite_bricks", "snow_bricks", "packed_ice_bricks", "sulfur_bricks", "polished_cinnabar")));
         System.out.println(failures == 0 ? "building: all checks passed" : "building: " + failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
     }

@@ -223,7 +223,7 @@ public final class ProductionTest {
         JsonObject died = c.getAsJsonObject("mobs_died_here_7d");
         t(died.size() == 8 && died.has("mobj") && !died.has("moba") && !died.has("mobb") && died.keySet().iterator().next().equals("mobj"), "top 8, biggest first: " + died);
         t(!c.has("items_collected_here_7d") && !KindDesk.RULES.contains("items_collected") && !KindDesk.RULES.contains("picked"), "no pickups anywhere");
-        String text = KindDesk.prompt(List.of(c));
+        String text = KindDesk.prompt(List.of(c), Map.of());
         for (String bad : List.of(STEVE, ALEX, String.valueOf(X), String.valueOf(Z), String.valueOf(chunkOf(X)), String.valueOf(chunkOf(Z)), W.toString()))
             t(!text.contains(bad), "the card never holds " + bad);
         t(KindDesk.RULES.contains("AT this build or right next to it") && KindDesk.RULES.contains("it shows what it farms"), "the prompt explains production");
@@ -261,10 +261,10 @@ public final class ProductionTest {
         List<KindDesk.Card> cards = new ArrayList<>(fixture);
         cards.set(0, KindDesk.card(100, j, ki));
         t(cards.get(0).prod().equals("slime"), "the card's production: " + cards.get(0).prod());
-        Map<Integer, KindDesk.Ask> got = KindDesk.read("{\"A\":{\"kind\":\"slime_farm\",\"second\":\"mob_farm\",\"confidence\":\"high\"}}", cards);
+        Map<Integer, KindDesk.Ask> got = KindDesk.read("{\"A\":{\"kind\":\"slime_farm\",\"second\":\"mob_farm\",\"confidence\":\"high\"}}", cards, Map.of());
         t(got.get(100).kind().equals("slime_farm") && got.get(100).confidence().equals("high") && got.get(100).prod().equals("slime"),
                 "the parse and veto path keeps slime_farm: " + got);
-        t(KindDesk.prompt(List.of(j)).contains("\"mobs_died_here_7d\":{\"slime\":1200}"), "the AI sees it");
+        t(KindDesk.prompt(List.of(j), Map.of()).contains("\"mobs_died_here_7d\":{\"slime\":1200}"), "the AI sees it");
     }
 
     // ------------------------------------------------------------ the real death handler and the minute flush

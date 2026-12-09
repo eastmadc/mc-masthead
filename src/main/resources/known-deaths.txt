@@ -1,0 +1,57 @@
+marks-checked 26.4
+death.attack.anvil goofy squashed  # another player can cause this with nobody named (an anvil trap); kept from 1.0.3
+death.attack.arrow  # %1$s was shot by %2$s
+death.attack.badRespawnPoint  # %1$s was killed by %2$s; not goofy: 1.0.3 never roasted it
+death.attack.badRespawnPoint.link  # Intentional Game Design; not goofy: 1.0.3 never roasted it
+death.attack.cactus goofy cactus  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.attack.cramming  # not goofy: 1.0.3 roasted only its lines that name who did it
+death.attack.dragonBreath  # %1$s was roasted in dragon's breath; not goofy: a mob or its effect causes it
+death.attack.drown goofy drowned  # another player can cause this with nobody named (being blocked in under water); kept from 1.0.3
+death.attack.dryout  # %1$s died from dehydration; not goofy: 1.0.3 never roasted it
+death.attack.even_more_magic  # %1$s was killed by even more magic; not goofy: 1.0.3 never roasted it
+death.attack.explosion goofy blew up  # another player can cause this with nobody named (redstone or dispenser TNT); kept from 1.0.3
+death.attack.fall goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.attack.fallingBlock goofy squashed  # another player can cause this with nobody named (a command); kept from 1.0.3
+death.attack.fallingStalactite  # %1$s was skewered by a falling stalactite; not goofy: 1.0.3 never roasted it
+death.attack.fireball  # %1$s was fireballed by %2$s
+death.attack.fireworks  # %1$s went off with a bang; not goofy: 1.0.3 never roasted it
+death.attack.flyIntoWall goofy flew into a wall  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.attack.freeze  # not goofy: 26.4's Frostbite and potions of freezing kill with nobody named
+death.attack.generic  # %1$s died; not goofy: 1.0.3 never roasted it
+death.attack.genericKill  # %1$s was killed; not goofy: 1.0.3 never roasted it
+death.attack.hotFloor goofy floor was lava  # another player can cause this with nobody named (a wind-charge burst, a poured bucket or a placed block); kept from 1.0.3
+death.attack.inFire goofy went up in flames  # another player can cause this with nobody named (flint and steel, a fire charge, a dispenser or lightning's fire); kept from 1.0.3
+death.attack.inWall goofy stuck in a wall  # another player can cause this with nobody named (a sand or gravel trap); kept from 1.0.3
+death.attack.indirectMagic  # %1$s was killed by %2$s using magic
+death.attack.lava goofy swam in lava  # another player can cause this with nobody named (a wind-charge burst, a poured bucket or a placed block; a mob that knocked the kid in and then died or lost interest first leaves a bare line); kept from 1.0.3
+death.attack.lightningBolt  # %1$s was struck by lightning; not goofy: 1.0.3 never roasted it
+death.attack.mace_smash  # %1$s was smashed by %2$s
+death.attack.magic  # %1$s was killed by magic; not goofy: 1.0.3 never roasted it
+death.attack.message_too_long  # Actually, the message was too long to deliver fully. Sorry! Here's a stripped version: %s; not goofy: 1.0.3 never roasted it
+death.attack.mob  # %1$s was slain by %2$s
+death.attack.onFire  # not goofy: a Blaze, Flame arrow, Fire Aspect or burning zombie's fire outlasts the credit; inFire keeps the walk-into-fire roast
+death.attack.outOfWorld  # not goofy: the Ender Dragon flings players into the void with no lasting credit and no reliable target
+death.attack.outsideBorder  # %1$s left the confines of this world; not goofy: 1.0.3 never roasted it
+death.attack.player  # %1$s was slain by %2$s
+death.attack.sonic_boom  # %1$s was obliterated by a sonically-charged shriek; not goofy: a mob or its effect causes it
+death.attack.spear  # %1$s was speared by %2$s
+death.attack.stalagmite  # %1$s was impaled on a stalagmite; not goofy: 1.0.3 never roasted it
+death.attack.starve  # not goofy: it is about the body (hunger), not something the player does in one moment
+death.attack.sting  # %1$s was stung to death; not goofy: a mob or its effect causes it
+death.attack.sulfurCubeHot  # %1$s died because not just the floor is lava; not goofy: 1.0.3 never roasted it
+death.attack.sweetBerryBush goofy berry bush  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.attack.thorns  # %1$s was killed while trying to hurt %2$s
+death.attack.thrown  # %1$s was pummeled by %2$s
+death.attack.trident  # %1$s was impaled by %2$s
+death.attack.wither  # %1$s withered away; not goofy: 1.0.3 never roasted it
+death.attack.witherSkull  # %1$s was shot by a skull from %2$s
+death.fell.accident.generic goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.ladder goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.other_climbable goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.scaffolding goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.twisting_vines goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.vines goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.accident.weeping_vines goofy fall damage  # another player can cause this with nobody named (a wind-charge burst); kept from 1.0.3
+death.fell.assist  # %1$s was doomed to fall by %2$s
+death.fell.finish  # not goofy: 1.0.3 roasted only its lines that name who did it
+death.fell.killer  # not goofy: an unseen attacker came first

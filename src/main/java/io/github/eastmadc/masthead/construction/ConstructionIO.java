@@ -58,12 +58,17 @@ final class ConstructionIO {
 
     /**
      * One fold: what it needs, and its hand-off state (RUNNING, COMMITTING or CANCELLED). ai = the kinds desk's answers.
-     * cards != null: a practice fold for the kinds desk, which only fills cards and writes nothing.
+     * cards != null: a practice fold for the kinds desk, which only fills cards and writes nothing. mobAdds = Materials.mobAdds.
      */
     record Job(LocalDate date, boolean publish, Settings.Construction c, Set<String> hidden, Map<String, Integer> keyInfo, LocalDate today,
-               AtomicInteger state, Map<String, Long> slimeSeeds, Map<Integer, KindDesk.Ask> ai, List<KindDesk.Card> cards) {
+               AtomicInteger state, Map<String, Long> slimeSeeds, Map<Integer, KindDesk.Ask> ai, List<KindDesk.Card> cards, Map<String, List<String>> mobAdds) {
         Job(LocalDate date, boolean publish, Settings.Construction c, Set<String> hidden, Map<String, Integer> keyInfo, LocalDate today, AtomicInteger state) {
             this(date, publish, c, hidden, keyInfo, today, state, Map.of(), Map.of(), null);
+        }
+        /** No adds: the practice fold, which only collects cards (cards never read the mob lists). */
+        Job(LocalDate date, boolean publish, Settings.Construction c, Set<String> hidden, Map<String, Integer> keyInfo, LocalDate today,
+            AtomicInteger state, Map<String, Long> slimeSeeds, Map<Integer, KindDesk.Ask> ai, List<KindDesk.Card> cards) {
+            this(date, publish, c, hidden, keyInfo, today, state, slimeSeeds, ai, cards, Map.of());
         }
     }
 
@@ -226,7 +231,7 @@ final class ConstructionIO {
         } else prefs = pj == null ? new Prefs() : Prefs.read(pj);
         requests(f("requests.jsonl"), reqs);
         // replay every raw file up to this date, each from where the last fold stopped, line by line into the fold (L-8)
-        Fold.Cfg cfg = new Fold.Cfg(j.c(), j.hidden(), j.date(), j.keyInfo(), j.slimeSeeds(), ai);
+        Fold.Cfg cfg = new Fold.Cfg(j.c(), j.hidden(), j.date(), j.keyInfo(), j.slimeSeeds(), ai, j.mobAdds());
         Fold.Replay replay = new Fold.Replay(idx, prefs, reqs, cfg);
         TreeMap<String, Long> folded = new TreeMap<>(idx.folded);
         for (Map.Entry<String, Path> e : rawFiles().entrySet()) {

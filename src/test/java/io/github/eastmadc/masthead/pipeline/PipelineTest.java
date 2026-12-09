@@ -2,6 +2,7 @@ package io.github.eastmadc.masthead.pipeline;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.eastmadc.masthead.collect.StatsSnapshot;
 import io.github.eastmadc.masthead.config.Settings;
 import io.github.eastmadc.masthead.config.SettingsLoader;
 import io.github.eastmadc.masthead.edition.MailDesk;
@@ -42,7 +43,7 @@ import java.util.stream.Stream;
  */
 public final class PipelineTest {
     static final String CANARY_WB = "CANARYWB11", CANARY_TEXT = "CANARYTXT66", CANARY_NOTE = "CANARYNOTE55";
-    static final LocalDate DAY = LocalDate.of(2026, 11, 10);
+    public static final LocalDate DAY = LocalDate.of(2026, 11, 10);
     static int checks = 0;
 
     public static void main(String[] args) throws Exception {
@@ -67,6 +68,10 @@ public final class PipelineTest {
         surveyPage(root.resolve("p"));
         lastTries(root.resolve("r"));
         droppedSection(root.resolve("s"));
+        gameNotes(root.resolve("t"));
+        stoppedPrivacy(root.resolve("u"));
+        statsNotes(root.resolve("v"));
+        deathNotes(root.resolve("x"));
         System.out.println("PipelineTest PASS (" + checks + " checks)");
     }
 
@@ -499,7 +504,7 @@ public final class PipelineTest {
                 && sb.construction().forgetAfterDays() == 90 && sb.construction().optedIn().size() >= 9, "example preset: practice run, opt-in list, 90 days");
         // shipped files (build/classes holds the resources)
         String py = new String(PipelineTest.class.getResourceAsStream("/plugin.yml").readAllBytes(), StandardCharsets.UTF_8);
-        check(py.matches("(?s).*version: '1\\.0\\.3(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.0.3, 1.0.3-alpha.N, 1.0.3-beta.N or 1.0.3-rc.N (R14)");
+        check(py.matches("(?s).*version: '1\\.1\\.0(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.1.0, 1.1.0-alpha.N, 1.1.0-beta.N or 1.1.0-rc.N (R14)");
         check(py.contains("authors: [eastmadc]"), "plugin.yml author is the handle, not a real name (R5)");
         String page = io.github.eastmadc.masthead.edition.Pages.index(load(""), new com.google.gson.JsonObject(), "", List.of(), java.time.LocalDate.of(2026, 11, 5), true);
         check(!page.contains("googleapis") && !page.contains("gstatic") && page.contains("Written by an AI"), "the page loads nothing from other websites and says it is AI-written (R7, R11)");
@@ -946,6 +951,371 @@ public final class PipelineTest {
         check(r[0].startsWith("AI") && r[3].equals("3") && r[1].contains("Alice_1 logged in and did a few things today") && !r[1].contains("Zoning")
                 && !r[1].contains("120 64") && r[2].contains("dropped the lines with problems"),
                 "a construction line that cannot be fixed costs only its section: " + r[0] + " after " + r[3] + " drafts, notes " + r[2]);
+    }
+
+    // ------------------------------------------------------------ K1: game notes in status and the owner notes
+    static void gameNotes(Path root) throws Exception {
+        GameNotes.clear();
+        World w = new World(root, false);
+        Logs logs = new Logs();
+        EditionJob job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+        String hint = GameNotes.HINT;
+        // before any run: the hint and the preview cost; a note found at start shows at once
+        String st = gameStatus(w, job);
+        check(st.equals("Game content: " + hint) && st.contains("about one day's paper"), "status before any edition: " + st);
+        job.stoppedBy = "block tags look different on this server (grass_block is not ground); a datapack that changes block tags can cause this";
+        st = gameStatus(w, job);
+        check(st.contains(io.github.eastmadc.masthead.construction.Construction.stoppedLine(job.stoppedBy)) && st.contains(hint) && !st.contains("nothing held back"),
+                "stoppedBy set at start: the stopped line and the hint: " + st);
+        job.stoppedBy = null;
+        job.serverVersion = "26.5";
+        st = gameStatus(w, job);
+        check(st.equals("Game content: " + hint + " " + GameNotes.versionLine("26.5")), "26.5 before any edition: the hint, then the version line once: " + st);
+        job.serverVersion = GameNotes.TESTED;
+        // baseline: a plain edition with no note
+        job.run(DAY, true);
+        check(gameStatus(w, job).equals("Game content: nothing held back."), "a plain edition: nothing held back: " + gameStatus(w, job));
+        check(logs.lines.contains("INFO stats: 2 player rows read"), "the count-only stats line: " + logs.lines);
+        // preview then edition: pushed on the edition only; two editions: pushed once, listed both times
+        GameNotes.note("Note A.");
+        job.run(DAY, false);
+        check(!ownerNotes(w).contains("Note A.") && !State.load(w.data).getStringList("game-notes").contains("Note A."), "a preview pushes and marks nothing");
+        job.run(DAY, true);
+        check(ownerNotes(w).contains("Note A.") && State.load(w.data).getStringList("last-notes").equals(List.of("Note A.")), "the edition pushes it: " + ownerNotes(w));
+        job.run(DAY, true);
+        check(!ownerNotes(w).contains("Note A.") && State.load(w.data).getStringList("last-notes").equals(List.of("Note A.")), "a second edition: listed, not pushed: " + ownerNotes(w));
+        // restart with the same state.yml: the last paper's note and the hint; the same note is not pushed again
+        GameNotes.clear();
+        job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+        st = gameStatus(w, job);
+        check(st.equals("Game content: At the last paper: Note A. " + hint), "after a restart: " + st);
+        job.run(DAY, false);
+        st = gameStatus(w, job);
+        check(st.equals("Game content: At the last paper: Note A."), "a preview with no note keeps the last paper's note: " + st);
+        GameNotes.note("Note A.");
+        job.run(DAY, true);
+        check(!ownerNotes(w).contains("Note A."), "after a restart, the same note is not pushed again: " + ownerNotes(w));
+        check(gameStatus(w, job).equals("Game content: Note A."), "after this start's paper: its own note, once: " + gameStatus(w, job));
+        GameNotes.clear();
+        GameNotes.note("Note A, changed.");
+        job.run(DAY, true);
+        check(ownerNotes(w).contains("Note A, changed."), "changed text is pushed again: " + ownerNotes(w));
+        // a listing note across restarts: a, restart, b, restart, b alone: pushed on days 1 and 2 only
+        String p = "Game stats Masthead does not know are not printed yet: ";
+        List<Boolean> pushed = new ArrayList<>();
+        for (String id : List.of("a", "b", "b")) {
+            GameNotes.clear();
+            job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+            GameNotes.list(p, List.of(id), ".");
+            job.run(DAY, true);
+            pushed.add(ownerNotes(w).stream().anyMatch(n -> n.startsWith(p)));
+        }
+        check(pushed.equals(List.of(true, true, false)), "pushed on days 1 and 2 only: " + pushed);
+        job.pluginVersion = "1.1.1";
+        job.run(DAY, true);
+        check(ownerNotes(w).contains(p + "b."), "a new plugin version pushes it again: " + ownerNotes(w));
+        // version line: once, after the notes; 26.5 then 26.5.1 with the same notes pushes nothing the second time
+        GameNotes.clear();
+        GameNotes.note("Note C.");
+        GameNotes.note("Note D.");
+        job.serverVersion = "26.5";
+        job.run(DAY, true);
+        List<String> on = ownerNotes(w);
+        check(on.subList(on.size() - 3, on.size()).equals(List.of("Note C.", "Note D.", GameNotes.versionLine("26.5"))), "owner notes on 26.5: " + on);
+        check(gameStatus(w, job).equals("Game content: " + GameNotes.GOOFY_PAUSED + " Note C. Note D. " + GameNotes.versionLine("26.5")), "status on 26.5: " + gameStatus(w, job));
+        job.serverVersion = "26.5.1";
+        job.run(DAY, true);
+        check(ownerNotes(w).stream().noneMatch(n -> n.startsWith("Note") || n.contains("tested up to")), "26.5.1 with the same notes pushes nothing: " + ownerNotes(w));
+        // wiring: status builds its line only through GameNotes.statusLine
+        String mh = Files.readString(Path.of("src/main/java/io/github/eastmadc/masthead/Masthead.java"));
+        check(mh.contains("GameNotes.statusLine(") && !mh.contains("Game content:"), "Masthead.status() calls GameNotes.statusLine");
+        // the version is read even when the rest of prepareOnMainThread throws (Masthead runs the edition anyway)
+        java.lang.reflect.Field server = org.bukkit.Bukkit.class.getDeclaredField("server");
+        server.setAccessible(true);
+        server.set(null, java.lang.reflect.Proxy.newProxyInstance(PipelineTest.class.getClassLoader(), new Class<?>[]{org.bukkit.Server.class},
+                (px, m, a) -> switch (m.getName()) { case "getMinecraftVersion" -> "26.5"; case "getWorlds" -> throw new IllegalStateException("no world"); default -> null; }));
+        job.serverVersion = GameNotes.TESTED;
+        try { job.prepareOnMainThread(DAY); } catch (IllegalStateException expected) { }
+        server.set(null, null);
+        check(job.serverVersion.equals("26.5"), "the version is read before the stats folder: " + job.serverVersion);
+        // G0: a construction double stopped by a version break: status names it before and after an edition, never "nothing held back"
+        io.github.eastmadc.masthead.construction.Construction stopped = unsafe(io.github.eastmadc.masthead.construction.Construction.class);
+        java.lang.reflect.Field sb = stopped.getClass().getDeclaredField("stoppedBy");
+        sb.setAccessible(true);
+        sb.set(stopped, io.github.eastmadc.masthead.construction.Construction.stopReason(new NoSuchMethodError()));
+        GameNotes.clear();
+        job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+        job.construction(stopped);
+        server.set(null, java.lang.reflect.Proxy.newProxyInstance(PipelineTest.class.getClassLoader(), new Class<?>[]{org.bukkit.Server.class},
+                (px, m, a) -> m.getName().equals("getMinecraftVersion") ? GameNotes.TESTED : null));
+        try { job.prepareOnMainThread(DAY); } catch (RuntimeException expected) { /* the double has no recorder to flush; stoppedBy is read first */ }
+        server.set(null, null);
+        st = gameStatus(w, job);
+        check(st.startsWith("Game content:") && st.contains("not supported") && !st.contains("nothing held back"), "a version break, before any edition: " + st);
+        job.run(DAY, true);
+        st = gameStatus(w, job);
+        check(st.contains("not supported") && !st.contains("nothing held back"), "a version break, after an edition: " + st);
+        GameNotes.clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> T unsafe(Class<T> c) throws Exception {   // an instance whose constructor needs a running server
+        java.lang.reflect.Field uf = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        uf.setAccessible(true);
+        Object u = uf.get(null);
+        return (T) u.getClass().getMethod("allocateInstance", Class.class).invoke(u, c);
+    }
+
+    // G0: building news stopped (the fold gives nothing) while construction is on: every privacy filter tied to it stays on
+    static void stoppedPrivacy(Path root) throws Exception {
+        GameNotes.clear();
+        World w = new World(root, false);
+        String alice = "00000000-0000-0000-0000-00000000000a";   // private: construction's default level
+        Files.writeString(w.data.resolve("stats").resolve(DAY.minusDays(1).toString()).resolve(alice + ".json"),
+                "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":72000},\"minecraft:used\":{\"minecraft:oak_planks\":10,\"minecraft:ender_pearl\":1}}}");
+        Files.writeString(w.live.resolve(alice + ".json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":216000},"
+                + "\"minecraft:used\":{\"minecraft:oak_planks\":510,\"minecraft:ender_pearl\":4},\"minecraft:crafted\":{\"minecraft:snow_bricks\":64}}}");
+        Settings d = w.settings(false, false, false);
+        Settings s = new Settings(d.paper(), d.tone(), d.owner(), d.privacy(), d.schedule(), d.writer(), d.web(),
+                new Settings.Features(true, true, false, true, 3, "", true, true), d.alerts(), Settings.Construction.defaults());
+        Logs logs = new Logs();
+        Rec push = new Rec(true, false);
+        EditionJob job = new EditionJob(w.data, () -> s, logs.logger, x -> new Fake(false, false), a -> push, new Concerns(w.data, logs.logger, a -> push), w.live, w.root);
+        java.lang.reflect.Field bi = EditionJob.class.getDeclaredField("blockItems");   // the server's block list (prepareOnMainThread)
+        bi.setAccessible(true);
+        bi.set(job, java.util.Set.of("oak_planks", "snow_bricks"));
+        job.builds = new EditionJob.Builds() {
+            public Path analyze(Settings x, LocalDate date, boolean publish, List<String> notes, Writer kinds) { return null; }   // stopped
+            public void unprinted(LocalDate date) { }
+        };
+        job.run(DAY, true);
+        JsonObject facts;
+        try (java.util.stream.Stream<Path> f = Files.walk(w.data.resolve("data"))) {
+            facts = JsonParser.parseString(Files.readString(f.filter(p -> p.getFileName().toString().equals(DAY + ".json")).findFirst().orElseThrow())).getAsJsonObject();
+        }
+        String html = Files.readString(w.data.resolve("editions/" + DAY + ".html"));
+        JsonObject row = facts.getAsJsonObject("today").getAsJsonObject("Alice_1");
+        check(!facts.has("building") && !facts.has("construction") && !html.contains("Building Report") && !html.contains("Planning &amp; Zoning"),
+                "stopped: no Building Report and no construction section: " + facts.keySet());
+        check(row.getAsJsonObject("used") != null && !row.getAsJsonObject("used").has("oak_planks") && row.getAsJsonObject("used").has("ender_pearl"),
+                "stopped: no block items in used, other uses kept: " + row.get("used"));
+        check(row.getAsJsonObject("crafted") != null && row.getAsJsonObject("crafted").get("snow_bricks").getAsInt() == 64, "stopped: crafted as usual: " + row.get("crafted"));
+        GameNotes.clear();
+    }
+
+    // ------------------------------------------------------------ A1, A2 and U10: what the today stats load found
+    static void statsNotes(Path root) throws Exception {
+        String[] ids = {"00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b", "00000000-0000-0000-0000-00000000000c",
+                "00000000-0000-0000-0000-00000000000d", "00000000-0000-0000-0000-00000000000e"};
+        String cache5 = "[" + String.join(",", java.util.stream.IntStream.range(0, 5).mapToObj(i -> "{\"uuid\":\"" + ids[i] + "\",\"name\":\"fellow_" + i + "\"}").toList()) + "]";
+        String normal = World.stats(1200 * 180, 3), statz = "{\"statz\":{\"minecraft:custom\":{\"minecraft:play_time\":1200}},\"DataVersion\":5200}";
+        // the first paper: a new custom stat and a new stat type are named, with no earlier snapshot to compare with
+        GameNotes.clear();
+        World w = new World(root.resolve("first"), false);
+        StatsSnapshot.deleteTree(w.data.resolve("stats"));
+        Files.delete(w.live.resolve(ids[1] + ".json"));
+        Files.writeString(w.live.resolve(ids[0] + ".json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":1200,\"minecraft:foo\":3},\"minecraft:tamed\":{\"minecraft:wolf\":1}},\"DataVersion\":5136}");
+        EditionJob job = w.job(x -> new Fake(false, false), new Rec(true, true), new Logs());
+        job.run(DAY, true);
+        String st = gameStatus(w, job);
+        check(st.contains("Game stats Masthead does not know are not printed: minecraft:foo.") && st.contains("Stat types Masthead does not know are not printed: minecraft:tamed."),
+                "the first paper names the new stat and the new stat type: " + st);
+        // no files while players joined: the no-files note, which names no folder
+        GameNotes.clear();
+        w = new World(root.resolve("emmas"), false);
+        Path emma = Files.createDirectories(w.root.toAbsolutePath().resolve("emmas_world").resolve("stats"));
+        Settings ws = w.settings(true, true, true);
+        Logs logs = new Logs();
+        job = new EditionJob(w.data, () -> ws, logs.logger, x -> new Fake(false, false), a -> new Rec(true, true), new Concerns(w.data, logs.logger, a -> new Rec(true, true)), emma, w.root);
+        job.run(DAY, true);
+        st = gameStatus(w, job);
+        String notesText = String.join(" ", ownerNotes(w));
+        check(notesText.contains(EditionJob.NO_FILES) && st.contains(EditionJob.NO_FILES) && !(st + notesText).contains("emmas") && !(st + notesText).contains(w.root.toString()),
+                "no files while players joined: the note, no folder: " + st);
+        check(!st.contains(EditionJob.NO_NAMES) && !st.contains(EditionJob.LAYOUT), "no files: only the no-files note: " + st);
+        // a rerun on the same date copies nothing, and the snapshot still holds the files: no note
+        GameNotes.clear();
+        w = new World(root.resolve("rerun"), false);
+        job = w.job(x -> new Fake(false, false), new Rec(true, true), new Logs());
+        job.run(DAY, true);
+        GameNotes.clear();
+        job.run(DAY, true);
+        check(!gameStatus(w, job).contains(EditionJob.NO_FILES), "a rerun: no no-files note: " + gameStatus(w, job));
+        // a null stats folder with nobody joined: no note
+        GameNotes.clear();
+        w = new World(root.resolve("null"), false);
+        Files.delete(w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl"));
+        job = new EditionJob(w.data, () -> ws, logs.logger, x -> new Fake(false, false), a -> new Rec(true, true), new Concerns(w.data, logs.logger, a -> new Rec(true, true)), null, w.root);
+        job.run(DAY, true);
+        check(gameStatus(w, job).equals("Game content: nothing held back."), "a null stats folder, nobody joined: no note: " + gameStatus(w, job));
+        // names: files no usercache.json name matches, with one join line
+        for (int c = 0; c < 4; c++) {
+            GameNotes.clear();
+            w = new World(root.resolve("names" + c), false);
+            if (c == 0 || c == 2) Files.delete(w.root.resolve("usercache.json"));
+            if (c == 3)   // an old player fell out of the name cache: the paper still has a row, so no note
+                Files.writeString(w.root.resolve("usercache.json"), "[{\"uuid\":\"00000000-0000-0000-0000-00000000000a\",\"name\":\"Alice_1\"}]");
+            long noon = LocalDateTime.of(DAY.minusDays(1), LocalTime.NOON).toEpochSecond(ZoneOffset.UTC);
+            Files.writeString(w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl"), c == 2 ? "" : "{\"t\":" + noon + ",\"k\":\"join\",\"p\":\"Alice_1\"}\n");
+            job = w.job(x -> new Fake(false, false), new Rec(true, true), new Logs());
+            job.run(DAY, true);
+            st = gameStatus(w, job);
+            check(st.contains(EditionJob.NO_NAMES) == (c == 0) && !st.contains(EditionJob.NO_FILES) && !st.contains(EditionJob.LAYOUT),
+                    "names (" + List.of("no usercache.json", "usercache.json names both", "nobody joined", "usercache.json names one").get(c) + "): " + st);
+            if (c == 3) try (java.util.stream.Stream<Path> f = Files.walk(w.data.resolve("data"))) {
+                JsonObject facts = JsonParser.parseString(Files.readString(f.filter(p -> p.getFileName().toString().equals(DAY + ".json")).findFirst().orElseThrow())).getAsJsonObject();
+                check(facts.getAsJsonObject("today").has("Alice_1"), "names (usercache.json names one): the named player's row: " + facts.get("today"));
+            }
+        }
+        // the stats layout: files with a root DataVersion and no stats object
+        String[][] layouts = {{statz, statz}, {statz, statz, normal, normal, normal}, {"{\"stat.jump\":3,\"stat.playOneMinute\":1200}", normal}, {normal, normal}};
+        for (int c = 0; c < layouts.length; c++) {
+            GameNotes.clear();
+            w = new World(root.resolve("layout" + c), false);
+            StatsSnapshot.deleteTree(w.data.resolve("stats"));
+            Files.delete(w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl"));
+            for (String id : ids) Files.deleteIfExists(w.live.resolve(id + ".json"));
+            for (int i = 0; i < layouts[c].length; i++) Files.writeString(w.live.resolve(ids[i] + ".json"), layouts[c][i]);
+            Files.writeString(w.root.resolve("usercache.json"), cache5);
+            logs = new Logs();
+            job = w.job(x -> new Fake(false, false), new Rec(true, true), logs);
+            job.run(DAY, true);
+            st = gameStatus(w, job);
+            boolean fires = c < 2;
+            check(st.contains(EditionJob.LAYOUT) == fires && !st.contains(EditionJob.NO_FILES) && logs.lines.contains("INFO stats files in an unreadable layout: 2") == fires,
+                    "layout case " + c + ": " + st + " " + logs.lines);
+        }
+        // a day whose only joiner played 30 seconds: no note
+        GameNotes.clear();
+        w = new World(root.resolve("short"), false);
+        Files.writeString(w.live.resolve(ids[0] + ".json"), World.stats(1200 * 60, 1));
+        Files.writeString(w.live.resolve(ids[1] + ".json"), World.stats(1200 * 60 + 600, 1));
+        Files.writeString(w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl"),
+                "{\"t\":" + LocalDateTime.of(DAY.minusDays(1), LocalTime.NOON).toEpochSecond(ZoneOffset.UTC) + ",\"k\":\"join\",\"p\":\"Bob_22\"}\n");
+        job = w.job(x -> new Fake(false, false), new Rec(true, true), new Logs());
+        job.run(DAY, true);
+        check(gameStatus(w, job).equals("Game content: nothing held back."), "a 30-second day: no note: " + gameStatus(w, job));
+        // after a rebase (deaths went down), the log has counts and no UUID-shaped text
+        w = new World(root.resolve("rebase"), false);
+        Files.writeString(w.live.resolve(ids[0] + ".json"), World.stats(1200 * 180, 0));
+        logs = new Logs();
+        w.job(x -> new Fake(false, false), new Rec(true, true), logs).run(DAY, true);
+        check(logs.lines.contains("INFO rebased custom 0→0: 1 players") && logs.lines.stream().noneMatch(l -> l.matches("(?s).*[0-9a-f]{8}-[0-9a-f]{4}-.*")), "after a rebase, no UUID in the log: " + logs.lines);
+        // kids trickling back: pushed once, shown both days, the log names 2 then 3
+        GameNotes.clear();
+        w = new World(root.resolve("trickle"), false);
+        Files.writeString(w.root.resolve("usercache.json"), cache5);
+        logs = new Logs();
+        job = w.job(x -> new Fake(false, false), new Rec(true, true), logs);
+        for (int i = 0; i < 2; i++) Files.writeString(w.live.resolve(ids[i] + ".json"), statz);
+        job.run(DAY, true);
+        boolean first = ownerNotes(w).contains(EditionJob.LAYOUT), shown1 = gameStatus(w, job).contains(EditionJob.LAYOUT);
+        Files.writeString(w.live.resolve(ids[2] + ".json"), statz);
+        job.run(DAY.plusDays(1), true);
+        check(first && shown1 && !ownerNotes(w).contains(EditionJob.LAYOUT) && gameStatus(w, job).contains(EditionJob.LAYOUT), "kids trickling back: pushed once, shown both days: " + ownerNotes(w));
+        check(logs.lines.stream().filter(l -> l.startsWith("INFO stats files in an unreadable layout: ")).toList()
+                .equals(List.of("INFO stats files in an unreadable layout: 2", "INFO stats files in an unreadable layout: 3")), "the log names 2 then 3: " + logs.lines);
+        GameNotes.clear();
+    }
+
+    // ------------------------------------------------------------ E1: the death notes and the goofy pause
+    static void deathNotes(Path root) throws Exception {
+        World w = new World(root, false);
+        Logs logs = new Logs();
+        Path ev = w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl");
+        // the goofy pause, with a positive control: an injected marked drown is goofy up to the tested drop, never past it
+        for (String v : List.of("26.4", "26.4.1", "26.4.2", "1.21.8", "26.5")) {
+            GameNotes.clear();
+            EditionJob job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+            job.marks = Map.of("death.attack.drown", "drowned");
+            job.serverVersion = v;
+            Files.writeString(ev, death("Alice_1", "Alice_1 drowned", "death.attack.drown"));
+            job.run(DAY, true);
+            String awards = JsonParser.parseString(Files.readString(w.data.resolve("data").resolve(DAY + ".json"))).getAsJsonObject().get("awards").toString();
+            boolean goofy = awards.contains("died in a goofy way (drowned)"), paused = gameStatus(w, job).contains(GameNotes.GOOFY_PAUSED);
+            check(v.equals("26.5") ? !goofy && paused && ownerNotes(w).contains(GameNotes.GOOFY_PAUSED) : goofy && !paused,
+                    "goofy pause on " + v + ": goofy " + goofy + ", note " + paused + ": " + awards);
+        }
+        // a death type no Masthead has reviewed: noted, pushed when new
+        List<Boolean> pushed = new ArrayList<>();
+        for (String dk : List.of("death.attack.newHazard", "death.attack.otherHazard", "death.attack.newHazard")) {
+            GameNotes.clear();
+            EditionJob job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+            Files.writeString(ev, death("Alice_1", "Alice_1 was zapped", dk));
+            job.run(DAY, true);
+            String st = gameStatus(w, job);
+            check(st.contains(GameNotes.DEATH_TYPES + dk + GameNotes.DEATH_TYPES_AFTER) && !st.contains("nothing held back"), "an unknown death type is noted: " + st);
+            pushed.add(ownerNotes(w).stream().anyMatch(n -> n.startsWith(GameNotes.DEATH_TYPES)));
+        }
+        check(pushed.equals(List.of(true, true, false)), "newHazard, otherHazard, newHazard: pushed twice: " + pushed);
+        // another plugin's death text (dk ""): noted; a 1.0.3 line (no dk) on the upgrade day: not
+        for (boolean old : List.of(false, true)) {
+            GameNotes.clear();
+            EditionJob job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+            Files.writeString(ev, old ? death("Alice_1", "Alice_1 drowned", "x").replace(",\"dk\":\"x\"", "").replace(",\"v\":2", "") : death("Alice_1", "Alice_1 drowned", ""));
+            job.run(DAY, true);
+            check(gameStatus(w, job).contains(GameNotes.PLUGIN_DEATHS) != old, (old ? "a 1.0.3 line: no plugin note: " : "plugin text: the note: ") + gameStatus(w, job));
+        }
+        // a short name inside an unknown base (Las, death.attack.laser): the fixed sentence, never "nothing held back"
+        GameNotes.clear();
+        EditionJob job = w.job(s -> new Fake(false, false), new Rec(true, true), logs);
+        Files.writeString(ev, death("Las", "Las was lasered", "death.attack.laser"));
+        job.run(DAY, true);
+        String st = gameStatus(w, job);
+        check(st.contains(GameNotes.DEATH_NAMES) && !st.contains("laser") && !st.contains("nothing held back"), "Las and death.attack.laser: " + st);
+        GameNotes.clear();
+    }
+
+    static String death(String p, String msg, String dk) {
+        long noon = LocalDateTime.of(DAY.minusDays(1), LocalTime.NOON).toEpochSecond(ZoneOffset.UTC);
+        return "{\"t\":" + noon + ",\"k\":\"death\",\"p\":\"" + p + "\",\"msg\":\"" + msg + "\",\"killer\":\"\",\"dk\":\"" + dk + "\",\"v\":2}\n";
+    }
+
+    /**
+     * J2 (facts.UpgradeTest.futureContent): one paper through the real job on a server running serverVersion, with these goofy
+     * marks. prev and live: stats files by UUID letter (a is Alice_1, b is Bob_22, c is Cara_3, d is Dee_4); events and
+     * blotter: yesterday's lines; fold: the construction out file (null: construction news off).
+     * Returns the facts the job wrote, its owner notes (one per line) and /masthead status's game line.
+     */
+    public static List<String> paper(Path root, Map<String, String> prev, Map<String, String> live, String events, String blotter, String fold,
+                                     Map<String, String> marks, String serverVersion) throws Exception {
+        World w = new World(root, false);
+        String cache = "[{\"uuid\":\"00000000-0000-0000-0000-00000000000a\",\"name\":\"Alice_1\"},{\"uuid\":\"00000000-0000-0000-0000-00000000000b\",\"name\":\"Bob_22\"},"
+                + "{\"uuid\":\"00000000-0000-0000-0000-00000000000c\",\"name\":\"Cara_3\"},{\"uuid\":\"00000000-0000-0000-0000-00000000000d\",\"name\":\"Dee_4\"}]";
+        Files.writeString(root.resolve("usercache.json"), cache);
+        Files.writeString(w.data.resolve("stats").resolve(DAY.minusDays(1).toString()).resolve("usercache.json"), cache);
+        Files.writeString(Files.createDirectories(w.data.resolve("blotter")).resolve(DAY.minusDays(1) + ".jsonl"), blotter);
+        for (var e : prev.entrySet()) Files.writeString(w.data.resolve("stats").resolve(DAY.minusDays(1).toString()).resolve("00000000-0000-0000-0000-00000000000" + e.getKey() + ".json"), e.getValue());
+        for (var e : live.entrySet()) Files.writeString(w.live.resolve("00000000-0000-0000-0000-00000000000" + e.getKey() + ".json"), e.getValue());
+        Files.writeString(w.data.resolve("events").resolve(DAY.minusDays(1) + ".jsonl"), events);
+        GameNotes.clear();
+        Logs logs = new Logs();
+        Rec push = new Rec(true, true);
+        Settings d = w.settings(true, true, true);
+        Settings s = fold == null ? d : new Settings(d.paper(), d.tone(), d.owner(), d.privacy(), d.schedule(), d.writer(), d.web(),
+                new Settings.Features(true, true, false, true, 3, "", false, true), d.alerts());
+        EditionJob job = new EditionJob(w.data, () -> s, logs.logger, x -> new Fake(false, false), a -> push, new Concerns(w.data, logs.logger, a -> push), w.live, w.root);
+        if (fold != null) {
+            Path out = Files.writeString(Files.createDirectories(root.resolve("fold")).resolve(DAY + ".json"), fold);
+            job.builds = new EditionJob.Builds() {
+                public Path analyze(Settings x, LocalDate date, boolean publish, List<String> notes, Writer kinds) { return out; }
+                public void unprinted(LocalDate date) { }
+            };
+        }
+        job.marks = marks;
+        job.serverVersion = serverVersion;
+        job.run(DAY, true);
+        List<String> out = List.of(Files.readString(w.data.resolve("data").resolve(DAY + ".json")), String.join("\n", ownerNotes(w)), gameStatus(w, job));
+        GameNotes.clear();
+        return out;
+    }
+
+    static String gameStatus(World w, EditionJob job) {
+        return GameNotes.statusLine(job.stoppedBy, job.ran(), State.load(w.data).getStringList("last-notes"), job.serverVersion);
+    }
+
+    static List<String> ownerNotes(World w) throws IOException {
+        return JsonParser.parseString(Files.readString(w.data.resolve("last-edition.json"))).getAsJsonObject().getAsJsonArray("notes").asList().stream().map(e -> e.getAsString()).toList();
     }
 
     // ------------------------------------------------------------ 1.0.3 review: a kept paper without its build stories

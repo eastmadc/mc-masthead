@@ -251,7 +251,7 @@ public final class Pages {
                 new String[]{"fish", "fish caught", "Fish Whisperer"}, new String[]{"eggs", "eggs thrown", "Egg Lord"},
                 new String[]{"cake", "cake slices", "Cake Goblin"}));
         String a = StylePrompt.animals(s);
-        if (!a.isEmpty()) l.add(new String[]{"chickens", a + " killed", "Wanted by the " + Character.toUpperCase(a.charAt(0)) + a.substring(1)});
+        if (!a.isEmpty()) l.add(new String[]{"chickens", a + " killed", "Wanted by the " + StylePrompt.titled(a)});
         return l;
     }
 
@@ -477,6 +477,11 @@ public final class Pages {
 
     // ------------------------------------------------------------------------------------------------ owner file
 
+    /** The diamond tools the Weapon stats rows count. */
+    static final List<String> TOOLS = List.of("diamond_pickaxe", "diamond_axe", "diamond_shovel", "diamond_sword", "diamond_hoe", "diamond_spear");
+    /** The Kill feed's joke rows; every other kill goes under Other kills. */
+    static final List<String> KILL_ROWS = List.of("silverfish", "chicken", "zombie", "skeleton", "spider", "pillager", "creeper");
+
     /** The owner's classified file (owner.html), or null when there is no owner or no stats for them. */
     public static String owner(Settings s, Map<String, StatsReader.Row> stats, LocalDate updated) {
         if (!StylePrompt.hasOwner(s)) return null;
@@ -513,7 +518,7 @@ public final class Pages {
         b.append(card(++sec, "Character sheet (" + o.subjIs() + (fr ? " literally " + o.obj() : " the boss") + ")")).append("<div class=\"tbl\"><table><tbody>\n");
         b.append("<tr><th>Rank</th><td>Server owner and Operator. Built the server, runs the server. ").append(fr ? "Main character energy." : "The star of every story.").append("</td></tr>\n");
         long diamondUse = 0;
-        for (String t : new String[]{"diamond_pickaxe", "diamond_axe", "diamond_shovel", "diamond_sword", "diamond_hoe"}) diamondUse += u.getOrDefault(t, 0L);
+        for (String t : TOOLS) diamondUse += u.getOrDefault(t, 0L);
         if (diamondUse > 0) b.append("<tr><th>Signature tools</th><td>Diamond everything. Nobody else stands a chance").append(fr ? " fr." : ".").append("</td></tr>\n");
         b.append("<tr><th>Deaths</th><td><b>").append(n(deaths)).append(inHours).append(".</b> ")
                 .append(deaths <= 5 ? ("Simply does NOT die. " + (fr ? "+10,000 aura." : "A legend."))
@@ -523,7 +528,7 @@ public final class Pages {
         // Weapon stats and kill feed: a row or joke only when its number is above zero, as in Economy below.
         String tools = rowIf("Diamond pickaxe", u.get("diamond_pickaxe")) + rowIf("Diamond axe", u.get("diamond_axe")) + rowIf("Diamond shovel", u.get("diamond_shovel"))
                 + rowIf("Diamond sword", u.get("diamond_sword")) + rowIf("Diamond hoe (a <em>diamond hoe</em>? " + (fr ? "diabolical flex)" : "pure showing off)"), u.get("diamond_hoe"))
-                + rowIf("Bow", u.get("bow")) + (eggs > 0 ? row("<b>Eggs thrown 🥚</b>", "<b>" + n(eggs) + "</b>") : "");
+                + rowIf("Diamond spear", u.get("diamond_spear")) + rowIf("Bow", u.get("bow")) + (eggs > 0 ? row("<b>Eggs thrown 🥚</b>", "<b>" + n(eggs) + "</b>") : "");
         if (!tools.isEmpty()) {
             b.append(card(++sec, fr ? "Weapon stats (" + o.subjIs() + " cooking)" : "Weapon stats (tools of the trade)")).append('\n');
             if (u.getOrDefault("diamond_pickaxe", 0L) > 0)
@@ -538,6 +543,10 @@ public final class Pages {
         String kills = rowIf("Silverfish (a farm, or it&#39;s personal)", k.get("silverfish")) + rowIf(fr ? "Chickens (cooked from birth, literally)" : "Chickens (doomed from birth)", k.get("chicken"))
                 + rowIf("Zombies", k.get("zombie")) + rowIf("Skeletons", k.get("skeleton")) + rowIf("Spiders", k.get("spider")) + rowIf("Pillagers", k.get("pillager"))
                 + rowIf("Creepers", k.get("creeper")) + (pk > 0 ? row("<b>Real players</b>", "<b>" + n(pk) + "</b>") : "");
+        Map<String, Long> rest = new LinkedHashMap<>(k);
+        rest.keySet().removeAll(KILL_ROWS);
+        rest.remove("player");   // the Real players row shows them
+        kills += rest.isEmpty() ? "" : "<tr><td>Other kills</td><td>" + top(rest) + "</td></tr>";
         if (!kills.isEmpty())
             b.append(card(++sec, "Kill feed 💀")).append("<div class=\"tbl\"><table><thead><tr><th>Target</th><th>Confirmed</th></tr></thead><tbody>\n").append(kills).append("</tbody></table></div></section>\n\n");
 

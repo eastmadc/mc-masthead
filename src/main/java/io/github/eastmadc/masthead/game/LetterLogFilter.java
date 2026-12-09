@@ -17,7 +17,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Keeps letters out of the server log. With spigot.yml commands.log: true (the default), the
+ * Keeps letters out of the server log. With command logging on (the default: spigot.yml commands.log before Paper 26.4,
+ * config/paper-global.yml logging.command-execution from 26.4; same log line in both), the
  * server logs every player command as "Name issued server command: /letter i want to die" before the plugin sees it, and
  * the console log is kept forever. This drops that line when the command carries a letter: /letter <text>, /letter tip
  * <text>, /news write <text>, /news letter <text>, and the extra names from commands: in config.yml. A bare /letter (the
@@ -77,7 +78,8 @@ public final class LetterLogFilter extends AbstractFilter {
             return f;
         } catch (Throwable e) {   // no log4j on this server (NoClassDefFoundError), or a different logging setup
             log.warning("Could not keep letters out of the server log (" + e.getClass().getSimpleName() + "). Players' /letter <text> "
-                    + "commands may be logged with their words; set commands.log: false in spigot.yml to stop that.");
+                    + "commands may be logged with their words; to stop that set logging.command-execution: false in config/paper-global.yml "
+                    + "(Paper 26.4 and newer) or commands.log: false in spigot.yml (older servers).");
             return null;
         }
     }

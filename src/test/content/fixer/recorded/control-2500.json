@@ -1,0 +1,21 @@
+{
+  "DataVersion": 5136,
+  "stats": {
+    "minecraft:custom": {
+      "minecraft:play_time": 5000
+    },
+    "minecraft:killed": {
+      "minecraft:zombified_piglin": 30
+    },
+    "minecraft:killed_by": {
+      "minecraft:zombified_piglin": 2
+    },
+    "minecraft:mined": {
+      "minecraft:dirt_path": 11
+    },
+    "minecraft:used": {
+      "minecraft:dirt_path": 12,
+      "minecraft:zombified_piglin_spawn_egg": 13
+    }
+  }
+}

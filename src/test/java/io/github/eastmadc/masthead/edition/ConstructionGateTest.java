@@ -85,7 +85,7 @@ public final class ConstructionGateTest {
         t(p.contains("Never call a build a \"structure\"") && p.contains("it is already in words (\"auto farm\"") && !p.contains("auto_farm"),
                 "the writer: never \"structure\", and the kind arrives as display words");
         t(p.contains("the Coop Planning Commission") && StylePrompt.build(plain).contains("the Town Planning Commission"), "the Commission's name follows the theme");
-        t(p.contains("\"Planning & Zoning\" (only if \"construction\" is in the data)") && p.contains("broke_build: a broke blocks of b's build")
+        t(p.contains("\"Planning & Zoning\" (only if \"construction\" is in the data)") && p.contains("broke_build: blocks of b's build were broken by a, maybe by accident")
                 && p.contains("Builds are never compared or ranked, at any spice."), "FORMAT, BLOTTER MEANINGS and compare lines");
         // T-PROMPT-GATEC
         t(p.contains("never join three numbers with slashes") && base.contains("never join three numbers with slashes") && ConstructionGate.REWRITE_NOTE.contains("A \"coordinates\" problem with no quoted word"),

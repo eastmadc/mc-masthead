@@ -6,9 +6,14 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.Inventory;
@@ -40,8 +45,9 @@ public final class BlotterOwnerTest {
     static void t(boolean ok, String what) { if (!ok) { fails++; System.out.println("FAIL " + what); } else System.out.println("ok   " + what); }
 
     @SuppressWarnings("unchecked")
-    static <T> T fake(Class<T> c, Map<String, Function<Object[], Object>> m) {
-        return (T) Proxy.newProxyInstance(BlotterOwnerTest.class.getClassLoader(), new Class<?>[]{c}, (p, meth, a) -> {
+    static <T> T fake(Class<T> c, Map<String, Function<Object[], Object>> m, Class<?>... also) {
+        Class<?>[] types = java.util.stream.Stream.concat(java.util.stream.Stream.of(c), java.util.stream.Stream.of(also)).toArray(Class<?>[]::new);
+        return (T) Proxy.newProxyInstance(BlotterOwnerTest.class.getClassLoader(), types, (p, meth, a) -> {
             Function<Object[], Object> f = m.get(meth.getName());
             if (f != null) return f.apply(a);
             if (meth.getName().equals("equals")) return p == a[0];
@@ -162,10 +168,47 @@ public final class BlotterOwnerTest {
         b.onLeash(new org.bukkit.event.entity.PlayerLeashEntityEvent(wild, pb, pb, org.bukkit.inventory.EquipmentSlot.HAND));
         t(counts.keySet().equals(java.util.Set.of("rode_horse\tPlayer_B\tPlayer_A\thorse", "leashed_pet\tPlayer_B\tPlayer_A\twolf")),
                 "someone else's tamed horse and wolf: lines; your own or a wild one: none " + counts);
+        // any tamed animal you can ride, not only the horse family (26.4's nautilus is Tameable, not AbstractHorse); the strider type stands in
+        counts.clear();
+        org.bukkit.entity.Tameable ride = fake(org.bukkit.entity.Tameable.class, Map.of("isTamed", a -> true, "getOwner", a -> pb,
+                "getType", a -> org.bukkit.entity.EntityType.STRIDER), org.bukkit.entity.Vehicle.class);
+        b.onMount(new org.bukkit.event.entity.EntityMountEvent(pa, ride));
+        t(!(ride instanceof org.bukkit.entity.AbstractHorse) && counts.keySet().equals(java.util.Set.of("rode_horse\tPlayer_A\tPlayer_B\tstrider")),
+                "someone else's tamed ride that is no horse: a line " + counts);
+        // a player's shot that hurt another player is a bonk (x = what hit them); a shot that did no damage is not, and eggs and snowballs keep their own kinds
+        counts.clear();
+        for (Projectile harmless : List.of(shot(org.bukkit.entity.ThrownPotion.class, EntityType.SPLASH_POTION, pa), shot(org.bukkit.entity.ThrownExpBottle.class, EntityType.EXPERIENCE_BOTTLE, pa),
+                shot(org.bukkit.entity.EnderPearl.class, EntityType.ENDER_PEARL, pa), shot(org.bukkit.entity.Egg.class, EntityType.EGG, pa)))
+            b.onHit(hit(harmless, pb, 0, 0));
+        b.onHit(hit(shot(org.bukkit.entity.Arrow.class, EntityType.ARROW, pa), pb, 5, 0));   // raw 5, all of it blocked
+        b.onHit(hit(shot(org.bukkit.entity.Arrow.class, EntityType.ARROW, pa), pa, 1, 1));   // your own arrow
+        t(counts.isEmpty(), "potion, XP bottle, pearl, egg, a blocked arrow and your own arrow: no line " + counts);
+        b.onHit(hit(shot(org.bukkit.entity.Arrow.class, EntityType.ARROW, pa), pb, 1, 1));
+        b.onHit(hit(shot(org.bukkit.entity.Trident.class, EntityType.TRIDENT, pa), pb, 1, 1));
+        // 26.4's ice_ball is a plain ThrowableProjectile; 1.21.8 has no ice_ball type, so the stand-in borrows wind_charge's
+        b.onHit(hit(shot(org.bukkit.entity.ThrowableProjectile.class, EntityType.WIND_CHARGE, pa), pb, 1, 1));
+        Projectile snow = shot(org.bukkit.entity.Snowball.class, EntityType.SNOWBALL, pa);
+        b.onProjectile(new org.bukkit.event.entity.ProjectileHitEvent(snow, pb, null, null));
+        b.onHit(hit(snow, pb, 1, 1));
+        t(counts.keySet().equals(java.util.Set.of("bonked\tPlayer_A\tPlayer_B\tarrow", "bonked\tPlayer_A\tPlayer_B\ttrident",
+                "bonked\tPlayer_A\tPlayer_B\twind_charge", "snowballed\tPlayer_A\tPlayer_B\t")), "arrow, trident and a thrown stand-in that hurt: bonked; a snowball: snowballed only " + counts);
         t(logged.isEmpty(), "no handler failed quietly " + logged);
 
         if (fails > 0) { System.out.println(fails + " failed"); System.exit(1); }
         System.out.println("BlotterOwnerTest: ok");
+    }
+
+    static <T extends Projectile> T shot(Class<T> c, EntityType type, Player by) {
+        return fake(c, Map.of("getShooter", a -> by, "getType", a -> type));
+    }
+
+    /** A hit for raw damage that armor takes down to the final damage (the event's only constructors left take modifiers). */
+    @SuppressWarnings("deprecation")
+    static EntityDamageByEntityEvent hit(Projectile p, Player victim, double raw, double fin) {
+        Map<DamageModifier, Double> mods = new java.util.EnumMap<>(Map.of(DamageModifier.BASE, raw, DamageModifier.ARMOR, fin - raw));
+        Map<DamageModifier, com.google.common.base.Function<Double, Double>> fns = new java.util.EnumMap<>(DamageModifier.class);
+        for (DamageModifier k : mods.keySet()) fns.put(k, d -> 0.0);
+        return new EntityDamageByEntityEvent(p, victim, DamageCause.PROJECTILE, fake(org.bukkit.damage.DamageSource.class, Map.of()), mods, fns, false);
     }
 
     static void set(Object o, String f, Object v) throws Exception {

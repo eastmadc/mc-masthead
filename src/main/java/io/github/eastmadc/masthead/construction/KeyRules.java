@@ -17,10 +17,13 @@ public final class KeyRules {
             BED = 1 << 10, HOME = 1 << 11, DOOR = 1 << 12, STAIRSLAB = 1 << 13, FENCE = 1 << 14, CROP = 1 << 15, GLASS = 1 << 16,
             RAIL = 1 << 17, NEVER_NAME = 1 << 18;
 
+    /** Not a game tag: Materials.names adds it for a block known-blocks.txt calls natural ground, or one Masthead does not know. */
+    public static final String GROUND_LINE = "known-blocks:ground";
+
     /** The block tags these rules read, by name. */
     public static final Set<String> TAGS = Set.of("saplings", "logs", "crops", "flowers", "leaves", "base_stone_overworld",
             "base_stone_nether", "dirt", "nylium", "terracotta", "beds", "doors", "stairs", "slabs", "fences", "fence_gates", "rails",
-            "shulker_boxes", "replaceable");
+            "shulker_boxes", "replaceable", "substrate_overworld", "speleothems", "replaceable_by_trees");
 
     private static final Set<String> IGNORE_KEYS = Set.of("air", "cave_air", "void_air", "water", "lava", "bubble_column", "fire",
             "soul_fire", "scaffolding", "ladder", "snow", "cobweb", "tripwire", "sand", "red_sand", "gravel", "tnt");
@@ -34,6 +37,7 @@ public final class KeyRules {
     private static final Set<String> EARTH_KEYS = Set.of("clay", "ice", "end_stone", "soul_soil");
     private static final Set<String> UTILITY_KEYS = Set.of("dirt", "coarse_dirt", "rooted_dirt", "mud", "cobblestone", "cobbled_deepslate",
             "netherrack", "cobblestone_slab", "cobblestone_stairs");
+    // frozen at 1.0.3; a new natural block gets a `ground # reason` line in known-blocks.txt
     private static final Set<String> GROUND_KEYS = Set.of("farmland", "dirt_path", "terracotta", "sandstone", "red_sandstone", "snow_block",
             "packed_ice", "blue_ice", "calcite", "smooth_basalt", "dripstone_block", "magma_block", "obsidian", "bedrock", "amethyst_block",
             "budding_amethyst", "brown_mushroom_block", "red_mushroom_block", "mushroom_stem", "prismarine", "sculk");
@@ -69,6 +73,7 @@ public final class KeyRules {
     static byte cls(String k, Set<String> tags) {
         boolean torch = k.endsWith("torch") && !k.startsWith("redstone_");
         if (IGNORE_KEYS.contains(k) || torch || tags.contains("saplings") || k.endsWith("_concrete_powder")) return IGNORE;
+        if (tags.contains("replaceable_by_trees") || tags.contains("replaceable")) return PLANT;   // the game's own vegetation lists (bush, leaf litter)
         if (tags.contains("logs") || k.endsWith("_log") || k.endsWith("_wood") || k.endsWith("_hyphae")) return LOG;
         if (GROWN_BUILT.contains(k) || GROWN_PLANT.contains(k)) return GROWN;
         if (tags.contains("crops") || tags.contains("flowers") || tags.contains("leaves") || PLANT_KEYS.contains(k)) return PLANT;
@@ -79,7 +84,9 @@ public final class KeyRules {
     static int flags(String k, Set<String> tags) {
         int f = 0;
         if (UTILITY_KEYS.contains(k)) f |= UTILITY | GROUND;
-        if (tags.contains("dirt") || tags.contains("nylium") || tags.contains("terracotta") || GROUND_KEYS.contains(k)) f |= GROUND;
+        // #dirt lost grass, podzol, mycelium and moss in 26.x; #substrate_overworld holds them there, #dirt on older servers
+        if (tags.contains("dirt") || tags.contains("substrate_overworld") || tags.contains("speleothems") || tags.contains("nylium")
+                || tags.contains("terracotta") || tags.contains(GROUND_LINE) || GROUND_KEYS.contains(k)) f |= GROUND;
         if (REDSTONE_KEYS.contains(k)) f |= REDSTONE;
         if (k.equals("slime_block") || k.equals("honey_block")) f |= STICKY;
         if (MACHINE_KEYS.contains(k)) f |= MACHINE;

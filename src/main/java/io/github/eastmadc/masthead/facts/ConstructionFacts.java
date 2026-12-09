@@ -107,7 +107,7 @@ public final class ConstructionFacts {
                     || x == null || !KIND_DISPLAY.contains(x)) { dropped.add("blotter"); continue; }
             BlotterFacts.Entry en = new BlotterFacts.Entry("broke_build", by, to, x, false);
             en.n = n;
-            en.weight = BlotterFacts.KINDS.get("broke_build").weight() + Math.min(n, 64) / 4.0;
+            en.weight = BlotterFacts.KINDS.get("broke_build") + Math.min(n, 64) / 4.0;
             blot.add(en);
         }
         Set<String> drop = new HashSet<>();

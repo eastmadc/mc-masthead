@@ -60,7 +60,7 @@ public final class Construction {
     Production prod;                 // production counts at builds (main thread), once the materials are read
     private volatile Map<String, Long> slimeSeeds = Map.of();   // Overworld UUID -> seed, read on the main thread at start
     private BukkitTask timer;
-    volatile String stoppedBy;       // set when this Paper version broke the recorder
+    volatile String stoppedBy;       // why building news stopped (an anchor failed, or this Paper version broke the recorder)
     private volatile Settings settings = Settings.defaults();
     private boolean folderOk = true, noticeLoadStarted, overflowWarned;
     private volatile Set<UUID> noticed;   // null until loaded from disk
@@ -85,6 +85,15 @@ public final class Construction {
     }
 
     Settings settings() { return settings; }
+
+    /** Why building news stopped, or null (read on the main thread). */
+    public String stoppedBy() { return stoppedBy; }
+
+    /** K1's building-news note while stoppedBy is set, else null. */
+    public static String stoppedLine(String stoppedBy) {
+        return stoppedBy == null ? null : "Building news is stopped: " + stoppedBy
+                + ". Your world and the rest of the paper are fine. It starts again by itself at a restart once that is fixed.";
+    }
 
     // ------------------------------------------------------------ on, off, reload
     /**
@@ -113,8 +122,9 @@ public final class Construction {
             return;
         }
         if (mat == null) {
-            try { mat = materials.get(); }
+            try { mat = readMaterials(); }
             catch (RuntimeException | LinkageError e) { stopRecorder(e); return; }
+            if (mat == null) { log.severe("construction: " + stoppedLine(stoppedBy)); return; }
         }
         collector.mat = mat;
         if (prod == null) prod = new Production(mat.entityNames);
@@ -144,11 +154,35 @@ public final class Construction {
         }
     }
 
-    /** This Paper version changed something the recorder uses: stop recording (the rest of Masthead carries on). */
+    /**
+     * G0: this server's materials, or null with stoppedBy set when its block tags fail an anchor. They are then never stored,
+     * so nothing records or folds, and the next start or reload reads them again.
+     */
+    Materials readMaterials() {
+        Materials m = materials.get();
+        List<String> problems = Materials.anchorProblems(m.keyInfo);
+        if (problems.isEmpty()) return m;
+        stoppedBy = "block tags look different on this server (" + problems.get(0) + "); a datapack that changes block tags can cause this";
+        return null;
+    }
+
+    /** Why building news stopped on a throw: only a LinkageError means this Paper version is not supported. */
+    public static String stopReason(Throwable t) {
+        String c = t.getClass().getSimpleName();
+        return t instanceof LinkageError ? "this Paper version is not supported (" + c + ")" : "it hit an error (" + c + "); see the server log";
+    }
+
+    /** /masthead construction resume's reply: while building news is stopped it says so, not that it prints from the next paper. */
+    public static String resumeReply(String stoppedBy, boolean print) {
+        return (stoppedBy == null ? "Construction news resumed: building news prints from the next paper." : "Construction news resumed. " + stoppedLine(stoppedBy))
+                + (print ? "" : " (config.yml still has construction print: false.)");
+    }
+
+    /** This Paper version changed something the recorder uses, or reading the blocks threw: stop recording (the rest of Masthead carries on). */
     void stopRecorder(Throwable t) {
         if (stoppedBy != null) return;
-        stoppedBy = t.getClass().getSimpleName();
-        log.severe("construction: recorder stopped (" + stoppedBy + "); this Paper version is not supported");
+        stoppedBy = stopReason(t);
+        log.severe("construction: " + stoppedLine(stoppedBy));
         try {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (stoppedBy == null) return;   // a reload since then started it again
@@ -205,7 +239,7 @@ public final class Construction {
         if (m == null) { notes.add("construction: skipped (recorder stopped)"); return null; }
         Set<String> hidden = lower(s.privacy().hidePlayers());
         return fold(io, new ConstructionIO.Job(date, publish, s.construction(), hidden, m.keyInfo, editionDate(s), new AtomicInteger(ConstructionIO.RUNNING),
-                slimeSeeds, Map.of(), null), kinds, Duration.ofSeconds(s.writer().deskTimeoutSeconds()), notes);
+                slimeSeeds, Map.of(), null, m.mobAdds), kinds, Duration.ofSeconds(s.writer().deskTimeoutSeconds()), notes);
     }
 
     /**
@@ -221,10 +255,10 @@ public final class Construction {
                     new AtomicInteger(ConstructionIO.RUNNING), j.slimeSeeds(), Map.of(), cards);
             List<String> pn = new ArrayList<>();
             io.analyze(practice, pn);
-            if (pn.isEmpty() && practice.state().get() == ConstructionIO.COMMITTING) ai = KindDesk.ask(kinds, cards, timeout, notes);
+            if (pn.isEmpty() && practice.state().get() == ConstructionIO.COMMITTING) ai = KindDesk.ask(kinds, cards, timeout, notes, j.mobAdds());
             for (String n : pn) notes.add(n.replace("construction: skipped", "build kinds: practice fold skipped"));
         }
-        return io.analyze(new ConstructionIO.Job(j.date(), j.publish(), j.c(), j.hidden(), j.keyInfo(), j.today(), j.state(), j.slimeSeeds(), ai, null), notes);
+        return io.analyze(new ConstructionIO.Job(j.date(), j.publish(), j.c(), j.hidden(), j.keyInfo(), j.today(), j.state(), j.slimeSeeds(), ai, null, j.mobAdds()), notes);
     }
 
     /** The published paper for date dropped its construction section: its stories wait for the next paper (on the IO thread). */
@@ -367,7 +401,7 @@ public final class Construction {
         String print = paused ? "paused" : configPrint ? "on" : "off (print: false)";
         say(sender, "Construction news: " + (s.features().construction() ? "on" : "off") + ", printing " + print
                 + (folderOk ? "" : ", off because web.folder would publish the building records"), NamedTextColor.GOLD);
-        if (stoppedBy != null) say(sender, "recorder stopped (" + stoppedBy + "); this Paper version is not supported", NamedTextColor.RED);
+        if (stoppedBy != null) say(sender, stoppedLine(stoppedBy), NamedTextColor.RED);
         say(sender, countsLine(io.sites, mm.cells, mm.overflow, collector.errors), NamedTextColor.GOLD);
         say(sender, "Last fold: " + (io.lastFoldMs < 0 ? "none since start" : io.lastFoldMs + " ms") + "; last paper: " + io.lastEntries + " entries, "
                 + io.lastAlerts + " owner alerts. Raw files: " + io.rawFiles + " (" + (io.rawBytes + 1023) / 1024 + " KB).", NamedTextColor.GOLD);

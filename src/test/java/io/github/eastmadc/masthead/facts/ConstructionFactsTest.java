@@ -126,13 +126,13 @@ public final class ConstructionFactsTest {
         t(nt.size() == 1 && nt.get(0).what.equals("took_from") && nt.get(0).items.equals(java.util.Map.of("carrot", 9L)),
                 "took and put back cancel out, kept items stay: " + nt.stream().map(x -> x.what + x.items).toList());
         JsonObject aw = Awards.pick(java.util.Map.of(), emptyEvents(), PLAYERS, List.of(),
-                List.of(new Awards.Extra("golden_egg", "Steve_Builder", 20, "built a first home"), new Awards.Extra("golden_egg", "Alex_Miner", 40, "helped Steve_Builder")));
+                List.of(new Awards.Extra("golden_egg", "Steve_Builder", 20, "built a first home"), new Awards.Extra("golden_egg", "Alex_Miner", 40, "helped Steve_Builder")), java.util.Map.of());
         t(aw.getAsJsonObject("golden_egg").get("winner").getAsString().equals("Steve_Builder"), "T-AWD: a reason naming a second player is dropped");
         // F3: six kills of the same player score like one; the reason still gives the count
         Events six = emptyEvents();
         for (int i = 0; i < 6; i++) six.pvp.add(new String[]{"Alex_Miner", "Steve_Builder"});
         JsonObject pv = Awards.pick(java.util.Map.of(), six, PLAYERS, List.of(), List.of(new Awards.Extra("golden_egg", "Sam_Redstone", 60, "built a first home"),
-                new Awards.Extra("headless_chicken", "Sam_Redstone", 25, "knocked down their own wall")));
+                new Awards.Extra("headless_chicken", "Sam_Redstone", 25, "knocked down their own wall")), java.util.Map.of());
         t(pv.getAsJsonObject("golden_egg").get("winner").getAsString().equals("Sam_Redstone")
                 && pv.getAsJsonObject("headless_chicken").get("winner").getAsString().equals("Sam_Redstone") && pv.toString().contains("in PvP 6 times"),
                 "F3: a killer/victim pair scores once: " + pv);

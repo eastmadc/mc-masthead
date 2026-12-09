@@ -75,6 +75,11 @@ public final class EditionJob {
     private volatile Path statsFolder;
     private volatile Path serverRoot;
     private volatile String paperBuild = "";
+    volatile String serverVersion = GameNotes.TESTED;   // Bukkit.getMinecraftVersion(), read before each run
+    volatile String stoppedBy;                           // why building news stopped (null: it did not)
+    Map<String, String> marks = FactsBuilder.MARKS;      // E1: the goofy death marks (tests inject their own)
+    String pluginVersion;
+    private volatile boolean ran;                        // an edition or preview has checked the game content since start
     private volatile java.util.Set<String> blockItems = java.util.Set.of();
     private volatile java.util.function.Consumer<LocalDate> onPublished = d -> { };
     private WebServer web;
@@ -91,6 +96,8 @@ public final class EditionJob {
         this.writers = null;
         this.pushes = a -> new Notifier(a, plugin.getLogger());
         this.concerns = concerns;
+        this.pluginVersion = plugin.getPluginMeta().getVersion();
+        GameNotes.log = log;
     }
 
     /** For tests: no server. statsFolder = the "live" stats folder; serverRoot holds usercache.json. */
@@ -107,7 +114,12 @@ public final class EditionJob {
         this.concerns = concerns;
         this.statsFolder = statsFolder;
         this.serverRoot = serverRoot;
+        this.pluginVersion = "test";
+        GameNotes.log = log;
     }
+
+    /** For /masthead status: whether this start's game-content check has run. */
+    public boolean ran() { return ran; }
 
     // ------------------------------------------------------------ web server, public URL, QR (main thread; again on reload)
     public void start() {
@@ -172,6 +184,9 @@ public final class EditionJob {
 
     /** Main thread: write online players' stats to disk and remember where the stats folder is. */
     public void prepareOnMainThread(LocalDate date) {
+        // read first: Masthead runs the edition even when the rest of this throws, and a stale version would hide K1's notes
+        serverVersion = Bukkit.getMinecraftVersion();
+        stoppedBy = construction == null ? null : construction.stoppedBy();
         StatsSnapshot.saveOnlinePlayers();
         if (construction != null) construction.flushNow();   // this minute's building goes in before the fold
         statsFolder = StatsSnapshot.statsFolder();
@@ -244,8 +259,17 @@ public final class EditionJob {
             Path cons = cn == null ? null : cn.analyze(s, date, publish, notes, kw);
             long kindsWait = kw == null ? 0 : Math.max(0, nanoTime.getAsLong() - k0);   // the kinds call and its folds: never held against the editor desk
             // 2. facts
-            FactsBuilder fb = new FactsBuilder(data, s).paperBuild(paperBuild).blockItems(blockItems).todayStats(todayStats).writeTo(out.factsDir()).construction(cons);
+            boolean paused = GameNotes.newer(serverVersion, GameNotes.TESTED);   // the marks were checked for tested versions only
+            FactsBuilder fb = new FactsBuilder(data, s).paperBuild(paperBuild).blockItems(blockItems).todayStats(todayStats).writeTo(out.factsDir()).construction(cons)
+                    .log(log::info).marks(paused ? Map.of() : marks);
             JsonObject facts = fb.build(date, s.schedule().time());
+            GameNotes.list(GameNotes.DEATH_TYPES, fb.deathTypes(), GameNotes.DEATH_TYPES_AFTER);
+            if (fb.deathNamesSkipped()) GameNotes.note(GameNotes.DEATH_NAMES);
+            if (fb.pluginDeaths()) GameNotes.note(GameNotes.PLUGIN_DEATHS);
+            if (paused) GameNotes.note(GameNotes.GOOFY_PAUSED);
+            log.info("stats: " + fb.statsRows() + " player rows read");
+            statsNotes(fb.seen(), fb.statsRows(), fb.joined(), log);
+            ran = true;
             s = s.ownerNamed(fb.owner());
             if (!fb.constructionDropped().isEmpty()) log.warning("construction: left out of the facts: " + String.join(", ", fb.constructionDropped()));
             String review = io.github.eastmadc.masthead.edition.Lexicon.reviewNote(date);   // once a week, on Mondays
@@ -372,6 +396,8 @@ public final class EditionJob {
                 log.warning("mailbag bookkeeping failed: " + Attempts.reason(e));
                 notes.add("mailbag bookkeeping failed (" + Attempts.reason(e) + ")");
             }
+            try { notes.addAll(GameNotes.push(data, pluginVersion, stoppedBy, serverVersion)); }
+            catch (RuntimeException e) { log.warning("game notes: " + e.getClass().getSimpleName()); }
             // 7. summary for the owner (alerts + a file a host script can push from)
             try {
                 JsonObject sum = summary(s, date, facts, r, notes);
@@ -384,6 +410,25 @@ public final class EditionJob {
             if (!publish) try { StatsSnapshot.deleteTree(out.root().resolve("stats")); } catch (IOException ignored) { }   // the throwaway stats copy
             ExchangeWriter.clearStale(data.resolve("ai"));
             if (publish) tidy(s, date);
+        }
+    }
+
+    static final String NO_FILES = "Masthead found no player stats files (looked in the world folder's players/stats and stats). The paper will say nobody played."
+            + " Check stats.disable-saving (in config/paper-global.yml, or spigot.yml on older Paper builds).";
+    static final String NO_NAMES = "Masthead found player stats files but could not match them to player names (usercache.json), so the paper says nobody played.";
+    static final String LAYOUT = "Some player stats files are in a layout Masthead cannot read, so those players are left out of the paper.";
+
+    /** K1's notes from what the today stats load found (A1, A2, U10). No note carries a count, a folder or a path. */
+    static void statsNotes(io.github.eastmadc.masthead.facts.Stats.Seen seen, int rows, boolean joined, Logger log) {
+        String zero = ". If one of them replaced a stat the paper already prints, that number can read 0.";
+        GameNotes.list("Game stats Masthead does not know are not printed: ", seen.stats, zero);
+        GameNotes.list("Distances Masthead does not know are printed as distances: ", seen.distances, zero);
+        GameNotes.list("Stat types Masthead does not know are not printed: ", seen.types, ".");
+        if (seen.files == 0 && joined) GameNotes.note(NO_FILES);
+        if (rows == 0 && seen.unnamed > 0 && joined) GameNotes.note(NO_NAMES);
+        if (seen.layout > 0) {
+            GameNotes.note(LAYOUT);
+            log.info("stats files in an unreadable layout: " + seen.layout);
         }
     }
 

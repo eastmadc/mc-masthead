@@ -104,6 +104,7 @@ public final class ClassicPrompt {
 
         b.append("DATA NOTES\n");
         b.append("- Units: *_m keys are meters, play_min is minutes in game. \"eggs\" = eggs THROWN. blocks_mined = all blocks broken. mined_* = ore blocks broken.\n");
+        b.append(StylePrompt.MAPS_NOTE);   // without it haiku read killed_by_mob {drowned: 2} as the player drowning (update-day reading)
         b.append("- Don't add details the data doesn't state (like \"solo\", \"first ever\", \"in one day\", \"in one session\", who went first, or a count of feuds/incidents you didn't get from the data).\n");
         b.append("- No math: never compute ratios, multiples, percentages, differences or \"Nx more\". Use the numbers as they are, with commas in a count of 1,000 or more (\"12,345 blocks\"). Never convert units.\n");
         b.append("- One fact, one home: don't repeat the same stat or event in two sections.\n");

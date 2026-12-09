@@ -96,8 +96,8 @@ public final class KindDesk {
             - slime_farm: a farm for slimes
             - mob_farm: a farm for hostile mobs (spawning floors, a drop or kill area) with no one mob clearly most
             - spider_farm: a farm for spiders or cave spiders
-            - zombie_farm: a farm for zombies, husks or drowned
-            - skeleton_farm: a farm for skeletons or strays
+            - zombie_farm: a farm for {zombie_farm}
+            - skeleton_farm: a farm for {skeleton_farm}
             - creeper_farm: a farm for creepers
             - witch_farm: a farm for witches
             - enderman_farm: a farm for endermen
@@ -105,7 +105,7 @@ public final class KindDesk {
             - blaze_farm: a farm for blazes
             - gold_farm: a farm for zombified piglins, for gold
             - hoglin_farm: a farm for hoglins
-            - raid_farm: a farm for raids (pillagers, vindicators, evokers, ravagers)
+            - raid_farm: a farm for raids ({raid_farm})
             - iron_farm: villagers and a zombie making iron golems
             - chicken_farm: chickens bred, and often cooked, by a machine
             - cow_farm: cows bred for beef and leather
@@ -116,6 +116,16 @@ public final class KindDesk {
 
             Answer with JSON only, one object: {"A": {"kind": "...", "second": "...", "confidence": "high|medium|low"}, "B": ...}
             "second" is your next best kind from the same list.""";
+
+    /** RULES with each {kind} marker filled by that kind's mobs: the seeds in order, then this server's adds ("zombie, husk or frostbite"). */
+    static String rules(Map<String, List<String>> adds) {
+        String r = RULES;
+        for (String kind : MOB_KIND.keySet()) {
+            List<String> m = mobs(kind, adds).stream().map(x -> x.replace('_', ' ')).toList();
+            r = r.replace("{" + kind + "}", m.size() < 2 ? String.join("", m) : String.join(", ", m.subList(0, m.size() - 1)) + " or " + m.get(m.size() - 1));
+        }
+        return r;
+    }
 
     /** The printable, unlabelled builds whose AI kind is missing or due again (R8), today's news first, at most 30 (R10). */
     static List<Card> cards(SiteIndex idx, Prefs prefs, Fold.Result fr, Fold.Cfg cfg) {
@@ -173,8 +183,8 @@ public final class KindDesk {
      * A mob kind whose own mob is the top death, at medium or high confidence: the deaths are the proof, so it does not wait
      * two papers. A low answer, and a kind no death proves (mob_farm, slime_farm, iron_farm), wait like any other change.
      */
-    static boolean shownByDeaths(Ask a) {
-        return !"low".equals(a.confidence()) && MOB_KIND.getOrDefault(a.kind(), Set.of()).contains(a.prod());
+    static boolean shownByDeaths(Ask a, Map<String, List<String>> adds) {
+        return !"low".equals(a.confidence()) && mobs(a.kind(), adds).contains(a.prod());
     }
 
     /** The card: numbers and block keys only. */
@@ -237,18 +247,18 @@ public final class KindDesk {
         int h = j.has("height_blocks") ? j.get("height_blocks").getAsInt() : 0;
         String prod = j.has("mobs_died_here_7d") ? prod(j.getAsJsonObject("mobs_died_here_7d")) : "";
         return new Card(site, j.get("net_blocks").getAsInt(), j.get("builders").getAsInt(), h, crops, Features.n(blocks, "hopper"),
-                Features.n(blocks, "observer", "piston", "sticky_piston"), Features.n(blocks, "chest", "trapped_chest", "barrel"),
+                Features.n(blocks, "observer", "piston", "sticky_piston"), Features.chests(blocks) + Features.n(blocks, "barrel"),
                 Features.n(blocks, "beehive", "bee_nest"), List.copyOf(top5), prod, j, Map.copyOf(blocks), plants);
     }
 
-    /** Keys the vetoes or the features read, besides crops, plants, beds, glass, rails, cauldrons and saplings. */
-    private static final Set<String> NOTABLE = Set.of("lectern", "blast_furnace", "smoker", "furnace", "composter", "barrel", "cartography_table",
+    /** Keys the vetoes or the features read, besides crops, plants, beds, glass, rails, cauldrons, saplings and any *_chest. */
+    static final Set<String> NOTABLE = Set.of("lectern", "blast_furnace", "smoker", "furnace", "composter", "barrel", "cartography_table",
             "fletching_table", "grindstone", "loom", "smithing_table", "stonecutter", "brewing_stand", "bookshelf", "chiseled_bookshelf",
-            "enchanting_table", "chest", "trapped_chest", "beacon", "bell", "obsidian", "hopper", "observer", "piston", "sticky_piston", "dispenser",
+            "enchanting_table", "chest", "beacon", "bell", "obsidian", "hopper", "observer", "piston", "sticky_piston", "dispenser",
             "beehive", "bee_nest", "brown_mushroom", "red_mushroom", "kelp", "kelp_plant");
 
     static boolean notable(String k, int info) {
-        return NOTABLE.contains(k) || (info & (KeyRules.CROP | KeyRules.BED | KeyRules.GLASS | KeyRules.RAIL)) != 0 || KeyRules.cls(info) == KeyRules.PLANT
+        return NOTABLE.contains(k) || k.endsWith("_chest") || (info & (KeyRules.CROP | KeyRules.BED | KeyRules.GLASS | KeyRules.RAIL)) != 0 || KeyRules.cls(info) == KeyRules.PLANT
                 || k.endsWith("_bed") || k.contains("glass") || k.endsWith("rail") || k.endsWith("cauldron") || sapling(k);
     }
 
@@ -258,15 +268,15 @@ public final class KindDesk {
     }
 
     /** One call for every card. Never throws: a failure is a note, and the rules decide today. */
-    static Map<Integer, Ask> ask(Writer w, List<Card> cards, Duration timeout, List<String> notes) {
+    static Map<Integer, Ask> ask(Writer w, List<Card> cards, Duration timeout, List<String> notes, Map<String, List<String>> adds) {
         if (cards.isEmpty()) return Map.of();
         String raw;
-        try { raw = w.write(RULES, user(cards.stream().map(Card::shown).toList()), timeout); }
+        try { raw = w.write(rules(adds), user(cards.stream().map(Card::shown).toList()), timeout); }
         catch (Throwable e) {
             notes.add("build kinds: AI unavailable (" + e.getClass().getSimpleName() + "); rules used");
             return Map.of();
         }
-        Map<Integer, Ask> got = read(raw, cards);
+        Map<Integer, Ask> got = read(raw, cards, adds);
         if (got.size() < cards.size()) notes.add("build kinds: AI named " + got.size() + " of " + cards.size() + " builds; rules used for the rest");
         return got;
     }
@@ -275,7 +285,7 @@ public final class KindDesk {
      * Checks the AI's JSON: only listed kinds, only the cards' ids. A vetoed kind gives way to "second", then to its
      * general kind (the general kind first for a mob farm where no one mob is clearly most), then to the rules.
      */
-    static Map<Integer, Ask> read(String raw, List<Card> cards) {
+    static Map<Integer, Ask> read(String raw, List<Card> cards, Map<String, List<String>> adds) {
         Map<Integer, Ask> out = new HashMap<>();
         int a = raw == null ? -1 : raw.indexOf('{'), b = raw == null ? -1 : raw.lastIndexOf('}');   // also drops a ```json fence
         if (a < 0 || b <= a) return out;
@@ -287,9 +297,9 @@ public final class KindDesk {
             Card c = cards.get(i);
             String first = str(x, "kind"), conf = str(x, "confidence"), second = str(x, "second"), parent = first == null ? null : Kinds.PARENT.get(first);
             // a vetoed mob kind whose own mob is the top death (no one mob clearly most) is still a mob farm: its general kind comes before "second"
-            boolean topDeath = first != null && MOB_KIND.getOrDefault(first, Set.of()).contains(c.prod());
+            boolean topDeath = first != null && mobs(first, adds).contains(c.prod());
             for (String k : topDeath ? new String[] {first, parent, second} : new String[] {first, second, parent}) {
-                if (k == null || !Kinds.ALL.contains(k) || !fits(k, c)) continue;
+                if (k == null || !Kinds.ALL.contains(k) || !fits(k, c, adds)) continue;
                 out.put(c.site(), new Ask(k, k.equals(first) && ("high".equals(conf) || "medium".equals(conf)) ? conf : "low", c.net(), c.top5(), c.prod()));
                 break;
             }
@@ -302,21 +312,31 @@ public final class KindDesk {
             Map.entry("potato_farm", "potatoes"), Map.entry("melon_farm", "melons"), Map.entry("pumpkin_farm", "pumpkins"),
             Map.entry("sugar_cane_farm", "sugar_cane"), Map.entry("cactus_farm", "cactus"), Map.entry("bamboo_farm", "bamboo"), Map.entry("kelp_farm", "kelp"),
             Map.entry("berry_farm", "sweet_berries"), Map.entry("nether_wart_farm", "nether_wart"), Map.entry("mushroom_farm", "mushrooms"));
-    /** Mob kind -> the deaths that prove it (as the top death, 16+ in 7 days, and at least twice the next mob). */
-    private static final Map<String, Set<String>> MOB_KIND = Map.ofEntries(Map.entry("spider_farm", Set.of("spider", "cave_spider")),
-            Map.entry("zombie_farm", Set.of("zombie", "husk", "drowned", "zombie_villager")), Map.entry("skeleton_farm", Set.of("skeleton", "stray", "bogged")),
-            Map.entry("creeper_farm", Set.of("creeper")), Map.entry("witch_farm", Set.of("witch")), Map.entry("enderman_farm", Set.of("enderman")),
-            Map.entry("guardian_farm", Set.of("guardian")), Map.entry("blaze_farm", Set.of("blaze")), Map.entry("gold_farm", Set.of("zombified_piglin")), Map.entry("hoglin_farm", Set.of("hoglin")),
-            Map.entry("raid_farm", Set.of("pillager", "vindicator", "evoker", "ravager")));
+    /**
+     * Mob kind -> the deaths that prove it (as the top death, 16+ in 7 days, and at least twice the next mob): the seeds, which
+     * this server's adds (Materials.mobAdds) extend. Lists, so the prompt reads the same on every JVM.
+     */
+    static final Map<String, List<String>> MOB_KIND = Map.ofEntries(Map.entry("spider_farm", List.of("spider", "cave_spider")),
+            Map.entry("zombie_farm", List.of("zombie", "husk", "drowned", "zombie_villager")), Map.entry("skeleton_farm", List.of("skeleton", "stray", "bogged")),
+            Map.entry("creeper_farm", List.of("creeper")), Map.entry("witch_farm", List.of("witch")), Map.entry("enderman_farm", List.of("enderman")),
+            Map.entry("guardian_farm", List.of("guardian")), Map.entry("blaze_farm", List.of("blaze")), Map.entry("gold_farm", List.of("zombified_piglin")), Map.entry("hoglin_farm", List.of("hoglin")),
+            Map.entry("raid_farm", List.of("pillager", "vindicator", "evoker", "ravager")));
+
+    /** A mob kind's seeds, then this server's adds for it. */
+    static List<String> mobs(String kind, Map<String, List<String>> adds) {
+        List<String> out = new ArrayList<>(MOB_KIND.getOrDefault(kind, List.of()));
+        out.addAll(adds.getOrDefault(kind, List.of()));
+        return out;
+    }
 
     /**
      * R14: what the numbers rule out, from the card's full block counts and its top death. Villagers and animals are
      * invisible to the data, so villager and animal kinds are never vetoed; nor is a kind with no rule below.
      */
-    static boolean fits(String kind, Card c) {
+    static boolean fits(String kind, Card c, Map<String, List<String>> adds) {
         Map<String, Integer> b = c.blocks();
         if (CROP_KIND.containsKey(kind)) return Features.n(b, Features.CROPS.get(CROP_KIND.get(kind)).toArray(new String[0])) >= 8;   // a few rows of it
-        if (MOB_KIND.containsKey(kind)) return MOB_KIND.get(kind).contains(c.prod()) && clearlyMost(MOB_KIND.get(kind), c.shown());
+        if (MOB_KIND.containsKey(kind)) return mobs(kind, adds).contains(c.prod()) && clearlyMost(mobs(kind, adds), c.shown());
         return switch (kind) {
             case "base" -> c.crew() >= 3;
             case "farm" -> c.crops() >= 16;
@@ -342,7 +362,7 @@ public final class KindDesk {
     }
 
     /** "No one mob clearly most" is a mob farm: the kind's mobs must be twice the next mob, so a near tie cannot swap the kind from paper to paper. */
-    private static boolean clearlyMost(Set<String> mobs, JsonObject shown) {
+    private static boolean clearlyMost(List<String> mobs, JsonObject shown) {
         long in = 0, other = 0;
         if (shown.get("mobs_died_here_7d") instanceof JsonObject d)
             for (Map.Entry<String, JsonElement> e : d.entrySet()) {
@@ -359,8 +379,8 @@ public final class KindDesk {
     }
 
     /** The exact prompt for these cards (system and user joined, as the exchange and command writers send it); for GoldenTool. */
-    public static String prompt(List<JsonObject> shown) {
-        return Writer.join(RULES, user(shown));
+    public static String prompt(List<JsonObject> shown, Map<String, List<String>> adds) {
+        return Writer.join(rules(adds), user(shown));
     }
 
     private static String user(List<JsonObject> shown) {

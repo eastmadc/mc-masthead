@@ -68,7 +68,7 @@ terms:
   - {term: librarian reroll, forms: [librarian reroll, rerolled, rerolling, reroll], kind: read, tier: all-ages, means: "lecterns broken plus villager trades", needs: {mined: {lectern: 20}, stat: {trades: 1}}}
   - {term: spawn-proofing, forms: [spawn proofing, spawn proofed, spawn proof], kind: read, tier: all-ages, means: "a pile of torches crafted", needs: {crafted: {torch: 100}}}
   - {term: a storage or sorter day, forms: [storage day, sorter day, sorter], kind: read, tier: all-ages, means: "hoppers crafted", needs: {crafted: {hopper: 10}}}
-  - {term: a tech-tree day, forms: [tech tree], kind: read, tier: all-ages, means: "gear advancements plus better pickaxes", needs: {advancement: [Suit Up, "Diamonds!", "Isn't It Iron Pick"], crafted: {iron_pickaxe: 1}}}
+  - {term: a tech-tree day, forms: [tech tree], kind: read, tier: all-ages, means: "gear advancements plus better pickaxes", needs: {advancement: [Suit Up, "Diamonds!", "Isn't It Iron Pick?"], crafted: {iron_pickaxe: 1}}}
   - {term: snow golem building, forms: [snow golem, snow golems], kind: read, tier: all-ages, means: "carved pumpkins and snow blocks used", needs: {used: {carved_pumpkin: 20, snow_block: 50}}}
   - {term: a farm-level count, forms: [farm level, farm sized], kind: read, tier: all-ages, means: "a kill or craft count only a farm makes (say it your own way; never say farm as a fact)", needs: [{killed: {silverfish: 500}}, {crafted: {gold_nugget: 1000}}]}
 

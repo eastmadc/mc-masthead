@@ -1,0 +1,2 @@
+{"parent": "minecraft:adventure/root", "display": {"icon": {"id": "minecraft:redstone"}, "title": {"translate": "advancements.mhtest.laser_master.title"}, "description": "A title with no English: Masthead prints Laser Master",
+  "frame": "challenge", "announce_to_chat": true}, "criteria": {"granted": {"trigger": "minecraft:impossible"}}}

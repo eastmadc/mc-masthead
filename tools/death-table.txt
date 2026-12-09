@@ -1,0 +1,12 @@
+# The release check's live death table, in the order the cases are played. facts.DeathCheck reads it.
+# case ; on (all, or the only version that has it) ; dk (a regex) ; killer, self or hunted ; goofy or no [; the stored line ends with]
+Fall ; all ; death\.attack\.fall|death\.fell\.accident\..* ; none ; goofy
+Lava fleeing a mob ; all ; death\.attack\.lava\.player ; none ; no
+Lava, a mob hunting ; all ; death\.attack\.lava ; hunted ; no
+Lava, a brain-based mob hunting ; all ; death\.attack\.lava ; hunted ; no
+Freeze with Frostbite ; 26.4 ; death\.attack\.freeze\.player ; none ; no
+Name-tagged mob ; all ; death\.attack\.mob ; none ; no ; was slain by Zombie
+Unowned TNT ; all ; death\.attack\.explosion ; none ; goofy
+Hit, then TNT ; all ; death\.attack\.explosion(\.player)? ; account 2 ; no
+Own hit, then TNT ; all ; death\.attack\.explosion(\.player)? ; self ; no
+PvP ; all ; death\.attack\.player ; account 2 ; no

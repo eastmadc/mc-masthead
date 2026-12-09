@@ -34,9 +34,9 @@ public final class Fallback {
             StringBuilder r = new StringBuilder();
             for (Map.Entry<String, JsonElement> e : rows) {
                 JsonObject x = PyJson.obj(e.getValue());
-                r.append("<tr><td>").append(Py.escape(e.getKey())).append("</td><td>").append(x.has("play_min") ? trunc(x.get("play_min")) : "-").append("</td><td>")
-                        .append(trunc(x.get("mob_kills"))).append("</td><td>").append(trunc(x.get("blocks_mined"))).append("</td><td>")
-                        .append(trunc(x.get("deaths"))).append("</td></tr>");
+                r.append("<tr><td>").append(Py.escape(e.getKey())).append("</td>");
+                for (String k : List.of("play_min", "mob_kills", "blocks_mined", "deaths")) r.append("<td>").append(x.has(k) ? trunc(x.get(k)) : "-").append("</td>");   // missing: left out by a rebase
+                r.append("</tr>");
             }
             p.append("<h3>Highlights</h3><table><thead><tr><th>Player</th><th>Minutes</th><th>Mob kills</th><th>Blocks mined</th><th>Deaths</th></tr></thead><tbody>")
                     .append(r).append("</tbody></table>");

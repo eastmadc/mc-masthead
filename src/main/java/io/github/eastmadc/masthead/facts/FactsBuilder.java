@@ -58,6 +58,17 @@ public final class FactsBuilder {
     private Path constructionOut; // construction/out/DATE.json; null = no construction news today
     private List<String> constructionDropped = List.of();
     private String owner = "";
+    private int statsRows;
+    private Stats.Seen seen = new Stats.Seen();
+    private boolean joined;
+    private java.util.function.Consumer<String> log = l -> { };
+    private Map<String, String> marks = MARKS;
+    private Set<String> deathTypes = Set.of();
+    private boolean deathNamesSkipped, pluginDeaths;
+
+    /** E1: known-deaths.txt's goofy marks, base -> label. */
+    public static final Map<String, String> MARKS = Events.KNOWN.entrySet().stream().filter(e -> !e.getValue().isEmpty())
+            .collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 
     public FactsBuilder(Path dataFolder, Settings settings) {
         this.dataFolder = dataFolder;
@@ -92,6 +103,48 @@ public final class FactsBuilder {
     /** Keys Gate 1 dropped from the last construction file (names only, for the console). */
     public List<String> constructionDropped() {
         return constructionDropped;
+    }
+
+    /** E1: the goofy marks the awards score (EditionJob passes none on a server newer than this Masthead was tested on). */
+    public FactsBuilder marks(Map<String, String> marks) {
+        this.marks = marks;
+        return this;
+    }
+
+    /** E1, after build: death bases known-deaths.txt has not reviewed, for the status note. */
+    public Set<String> deathTypes() {
+        return deathTypes;
+    }
+
+    /** E1, after build: a death base was left out of deathTypes because it holds a player's name. */
+    public boolean deathNamesSkipped() {
+        return deathNamesSkipped;
+    }
+
+    /** E1, after build: a death message came from another plugin, not the game. */
+    public boolean pluginDeaths() {
+        return pluginDeaths;
+    }
+
+    /** How many player rows Stats.load read from today's snapshot (the count-only log line). */
+    public int statsRows() {
+        return statsRows;
+    }
+
+    /** What the today load found that Masthead does not print (K1's notes, U10's counts). */
+    public Stats.Seen seen() {
+        return seen;
+    }
+
+    /** Whether anyone (not hidden) joined in the edition window, from the join lines. */
+    public boolean joined() {
+        return joined;
+    }
+
+    /** Where the rebase and move lines go (counts only). */
+    public FactsBuilder log(java.util.function.Consumer<String> log) {
+        this.log = log;
+        return this;
     }
 
     /** The owner as spelled in game after the last build ("" = no owner, or a hidden one). */
@@ -136,14 +189,20 @@ public final class FactsBuilder {
         }
         snaps.sort(null);
         boolean hasPrev = !snaps.isEmpty();
-        Map<String, Stats.Row> now = hide(Stats.load(todayStats != null ? todayStats : statsDir.resolve(ds)), hidden);
-        Map<String, Stats.Row> prev = hasPrev ? hide(Stats.load(statsDir.resolve(snaps.get(snaps.size() - 1)), now), hidden) : Map.of();
+        LinkedHashMap<String, Stats.Row> loaded = Stats.load(todayStats != null ? todayStats : statsDir.resolve(ds), seen = new Stats.Seen());
+        statsRows = loaded.size();
+        Map<String, Stats.Row> now = hide(loaded, hidden);
+        Map<String, Stats.Row> prev = hasPrev ? hide(Stats.load(statsDir.resolve(snaps.get(snaps.size() - 1)), now, log), hidden) : Map.of();
         boolean weekly = date.getDayOfWeek() == DayOfWeek.SUNDAY;
         Set<String> players = now.keySet();
         for (String p : players) if (p.equalsIgnoreCase(owner)) owner = p;   // owner.name in any case means the in-game name
         this.owner = owner;
 
         Events ev = Events.read(dataFolder, date, lo, hi, hidden, players);
+        joined = !ev.joined.isEmpty();
+        deathTypes = ev.deathTypes;
+        deathNamesSkipped = ev.deathNamesSkipped;
+        pluginDeaths = ev.pluginDeaths;
         List<BlotterFacts.Entry> blot = settings.features().blotter() ? BlotterFacts.read(dataFolder, date, lo, hi, players) : List.of();
         ConstructionFacts.Result cons = null;
         if (settings.features().construction() && settings.construction().print() && constructionOut != null) {
@@ -151,7 +210,7 @@ public final class FactsBuilder {
             constructionDropped = cons.dropped();
             if (settings.features().blotter()) blot = BlotterFacts.merge(blot, cons.blotter(), cons.dropMinedAt());
         }
-        Map<String, Stats.Row> today = hasPrev ? Stats.delta(now, prev) : Map.of();
+        Map<String, Stats.Row> today = hasPrev ? Stats.delta(now, prev, this::blockUse) : Map.of();
 
         LinkedHashSet<String> on = new LinkedHashSet<>(ev.joined);   // blotter actors were online too
         blot.forEach(e -> on.add(e.by));
@@ -174,7 +233,8 @@ public final class FactsBuilder {
         if (weekly && hasPrev) {
             String cut = date.minusDays(7).toString(), base = snaps.get(0);
             for (String s : snaps) if (s.compareTo(cut) <= 0) base = s;
-            week = Stats.rows(Stats.delta(now, hide(Stats.load(statsDir.resolve(base), now), hidden)));
+            Map<String, Stats.Row> wk = Stats.delta(now, hide(Stats.load(statsDir.resolve(base), now, l -> log.accept("week " + l)), hidden), this::blockUse);
+            week = Stats.rows(wk);
         }
         data.add("week", week);
         JsonObject season = new JsonObject();
@@ -182,17 +242,16 @@ public final class FactsBuilder {
         data.add("season_totals", season);
         data.add("leaders", Stats.leaders(now));
         data.add("leaders_today", hasPrev ? Stats.leaders(today) : new JsonObject());
-        data.add("awards", Awards.pick(today, ev, players, blot, cons == null ? List.of() : cons.awardReasons()));
+        data.add("awards", Awards.pick(today, ev, players, blot, cons == null ? List.of() : cons.awardReasons(), marks));
         data.add("police_blotter", BlotterFacts.toJson(blot));
         if (cons != null && cons.construction() != null) data.add("construction", cons.construction());
         if (io.github.eastmadc.masthead.edition.StylePrompt.watchOn(settings)) data.add("chicken_watch", watch(now, prev, hasPrev));   // no column, no data for it
         data.add("circulation", settings.features().readership() ? readership(loLocal, hiLocal, owner, hidden) : JsonNull.INSTANCE);
         if (!owner.isEmpty()) data.add("owner", ownerBlock(owner, now, prev, hasPrev, playersOn));
-        if (settings.features().construction()) dropBlockUses(data, blockItems);
         JsonArray recentWords = new JsonArray();
         data.add("recent_editions", recent(ds, hidden, recentWords, players));
         if (!recentWords.isEmpty()) data.add("recent_words", recentWords);   // the cooldown (Lexicon); FactCheck.facts keeps it from the writer
-        data.add("deaths", strings(ev.deaths.subList(0, Math.min(40, ev.deaths.size()))));
+        data.add("deaths", strings(ev.deaths.stream().limit(40).map(Events.Death::text).toList()));
         JsonArray adv = new JsonArray();
         ev.advancements.stream().limit(60).forEach(a -> adv.add(pair(a[0], a[1])));
         data.add("advancements", adv);
@@ -231,17 +290,11 @@ public final class FactsBuilder {
      * With construction news on, placed blocks never reach the writer through the stats: a private builder's "used" counts
      * would describe their build, and a block like pale moss names a place. Uses that aren't blocks (ender pearls, eggs)
      * stay. With no block list from the server, every "used" map is emptied. (In a practice run this is the one way the
-     * facts differ from construction off: a player who chose private is promised it from the first notice.)
+     * facts differ from construction off: a player who chose private is promised it from the first notice.) The today,
+     * week and owner-today deltas leave these keys out before they rank, so a block never pushes a non-block use out.
      */
-    static void dropBlockUses(JsonObject data, Set<String> blockItems) {
-        List<JsonObject> rows = new ArrayList<>();
-        for (String k : List.of("today", "week"))
-            if (data.get(k) instanceof JsonObject o) for (Map.Entry<String, JsonElement> e : o.entrySet()) if (e.getValue() instanceof JsonObject r) rows.add(r);
-        if (data.get("owner") instanceof JsonObject ob && ob.get("today") instanceof JsonObject r) rows.add(r);
-        for (JsonObject r : rows) {
-            if (!(r.get("used") instanceof JsonObject u)) continue;
-            for (String k : new ArrayList<>(u.keySet())) if (blockItems.isEmpty() || blockItems.contains(k)) u.remove(k);
-        }
+    private boolean blockUse(String key) {
+        return settings.features().construction() && (blockItems.isEmpty() || blockItems.contains(key));
     }
 
     /** owner.hours-ok: false: the owner's minutes played leave the facts (their rows, the owner block and the leader lists). */
@@ -343,13 +396,17 @@ public final class FactsBuilder {
         }
         o.addProperty("role", "server owner and admin");
         JsonObject season = Stats.rounded(r);
-        for (String m : List.of("killed", "used", "crafted", "mined", "broken")) {
+        for (String m : List.of("killed", "used", "crafted", "mined", "broken", "killed_by")) {
             Map<String, Long> v = r.map(m);
-            if (m.equals("used") && settings.features().construction()) {   // only what isn't a block (see dropBlockUses)
+            if (m.equals("used")) {   // only what isn't a block (see blockUse)
                 v = new LinkedHashMap<>(v);
-                if (blockItems.isEmpty()) v.clear(); else v.keySet().removeAll(blockItems);
+                v.keySet().removeIf(this::blockUse);
             }
-            season.add("top_" + m, top6(v));
+            if (m.equals("killed_by")) {   // PvP is told only through death lines and the Blotter
+                v = new LinkedHashMap<>(v);
+                v.remove("player");
+            }
+            season.add(m.equals("killed_by") ? "top_killed_by_mob" : "top_" + m, top6(v));
         }
         o.add("season", season);
         JsonObject today = new JsonObject();
@@ -357,7 +414,7 @@ public final class FactsBuilder {
             Map<String, Stats.Row> one = new LinkedHashMap<>(), before = new LinkedHashMap<>();
             one.put(owner, r);
             if (prev.containsKey(owner)) before.put(owner, prev.get(owner));
-            Stats.Row d = Stats.delta(one, before).get(owner);
+            Stats.Row d = Stats.delta(one, before, this::blockUse).get(owner);
             if (d != null) today = d.toJson();
         }
         o.add("today", today);

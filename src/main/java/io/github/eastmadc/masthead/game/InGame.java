@@ -37,6 +37,8 @@ import io.github.eastmadc.masthead.collect.Blotter;
 import io.github.eastmadc.masthead.pipeline.State;
 import io.github.eastmadc.masthead.config.Settings;
 
+import static io.github.eastmadc.masthead.facts.Stats.EGGS;
+
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -172,6 +174,9 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
                     canvas.setPixelColor(x, y, dark[y * 128 + x] ? Color.BLACK : Color.WHITE);
             drawn = true;
         }
+
+        // Purpur's MapRenderer declares this abstract; no @Override, so it still compiles against Paper's API
+        public boolean isExplorerMap() { return false; }
     }
 
     // ---------------------------------------------------------------- today.json
@@ -579,13 +584,24 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
                 if (v > 0) killed.put(t.getKey().getKey(), (long) v);
             } catch (Exception ignored) { }
         }
-        long eggs = 0;
-        try { eggs = p.getStatistic(Statistic.USE_ITEM, Material.EGG); } catch (Exception ignored) { }
+        long eggs = liveEggs(p);
         return new Stats(p.getName(), true, st(p, Statistic.PLAY_ONE_MINUTE) / 72000.0, st(p, Statistic.DEATHS), st(p, Statistic.MOB_KILLS),
                 st(p, Statistic.PLAYER_KILLS), mined, dia, debris, st(p, Statistic.JUMP),
                 (st(p, Statistic.WALK_ONE_CM) + st(p, Statistic.SPRINT_ONE_CM)) / 100000.0, st(p, Statistic.HORSE_ONE_CM) / 100000.0,
                 st(p, Statistic.BOAT_ONE_CM) / 100000.0, st(p, Statistic.AVIATE_ONE_CM) / 100000.0, st(p, Statistic.TRADED_WITH_VILLAGER),
                 st(p, Statistic.ANIMALS_BRED), st(p, Statistic.FISH_CAUGHT), eggs, st(p, Statistic.CAKE_SLICES_EATEN), killed);
+    }
+
+    /** Eggs thrown, every egg the facts count; each egg on its own, so one that stops being an item on a newer server zeroes no other. */
+    static long liveEggs(Player p) {
+        long n = 0;
+        for (String id : EGGS) {
+            try {
+                Material m = Material.matchMaterial(id);
+                if (m != null) n += p.getStatistic(Statistic.USE_ITEM, m);
+            } catch (RuntimeException | LinkageError ignored) { }
+        }
+        return n;
     }
 
     private static long st(Player p, Statistic s) {
@@ -600,26 +616,15 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
         if (statsDir == null) return null;
         File f = statsDir.resolve(id + ".json").toFile();
         if (!f.isFile() || f.length() > 4 * 1024 * 1024) return null;
-        JsonObject root = JsonParser.parseString(Files.readString(f.toPath(), StandardCharsets.UTF_8)).getAsJsonObject();
-        JsonObject s = root.get("stats") instanceof JsonObject o ? o : new JsonObject();
-        Map<String, Long> custom = cat(s, "custom"), minedM = cat(s, "mined"), used = cat(s, "used"), killed = cat(s, "killed");
-        long mined = minedM.values().stream().mapToLong(Long::longValue).sum();
-        java.util.function.Function<String, Long> c = k -> custom.getOrDefault(k, 0L);
-        return new Stats(name, false, c.apply("play_time") / 72000.0, c.apply("deaths"), c.apply("mob_kills"), c.apply("player_kills"), mined,
-                minedM.getOrDefault("diamond_ore", 0L) + minedM.getOrDefault("deepslate_diamond_ore", 0L), minedM.getOrDefault("ancient_debris", 0L),
-                c.apply("jump"), (c.apply("walk_one_cm") + c.apply("sprint_one_cm")) / 100000.0, c.apply("horse_one_cm") / 100000.0,
-                c.apply("boat_one_cm") / 100000.0, c.apply("aviate_one_cm") / 100000.0, c.apply("traded_with_villager"), c.apply("animals_bred"),
-                c.apply("fish_caught"), used.getOrDefault("egg", 0L), c.apply("eat_cake_slice"), killed);
-    }
-
-    private static Map<String, Long> cat(JsonObject stats, String category) {
-        Map<String, Long> out = new HashMap<>();
-        if (stats.get("minecraft:" + category) instanceof JsonObject o)
-            for (var e : o.entrySet())
-                if (e.getValue().isJsonPrimitive()) {
-                    try { out.put(e.getKey().replaceFirst("^minecraft:", ""), e.getValue().getAsLong()); } catch (Exception ignored) { }
-                }
-        return out;
+        io.github.eastmadc.masthead.facts.Stats.Row r = io.github.eastmadc.masthead.facts.Stats.read(f.toPath());   // the facts' reader: old spellings, the clock fallback
+        if (r == null) return null;
+        java.util.function.Function<String, Double> v = k -> r.nums.getOrDefault(k, 0L).doubleValue();
+        java.util.function.Function<String, Long> c = k -> r.nums.getOrDefault(k, 0L).longValue();
+        return new Stats(name, false, v.apply("play_min") / 60, c.apply("deaths"), c.apply("mob_kills"), c.apply("player_kills"), c.apply("blocks_mined"),
+                c.apply("mined_diamond_ore") + c.apply("mined_deepslate_diamond_ore"), c.apply("mined_ancient_debris"),
+                c.apply("jumps"), (v.apply("walk_m") + v.apply("sprint_m")) / 1000, v.apply("horse_m") / 1000,
+                v.apply("boat_m") / 1000, v.apply("elytra_m") / 1000, c.apply("trades"), c.apply("bred"),
+                c.apply("fish"), c.apply("eggs"), c.apply("cake"), r.maps.get("killed"));
     }
 
     private void stats(CommandSender sender, String who) {

@@ -29,11 +29,12 @@ final class Fold {
 
     /** What one fold needs besides the index and players.json. hidden = privacy.hide-players, lower case. */
     /** slimeSeeds: Overworld world UUID -> seed, for the slime chunk test (empty = no slime farms). ai: the kinds desk's answers by build id. */
+    /** mobAdds: the mobs this server adds to the mob-farm kinds (Materials.mobAdds). */
     record Cfg(Settings.Construction c, Set<String> hidden, LocalDate date, Map<String, Integer> keyInfo, Map<String, Long> slimeSeeds,
-               Map<Integer, KindDesk.Ask> ai) {
+               Map<Integer, KindDesk.Ask> ai, Map<String, List<String>> mobAdds) {
         Cfg(Settings.Construction c, Set<String> hidden, LocalDate date, Map<String, Integer> keyInfo) { this(c, hidden, date, keyInfo, Map.of()); }
         Cfg(Settings.Construction c, Set<String> hidden, LocalDate date, Map<String, Integer> keyInfo, Map<String, Long> slimeSeeds) {
-            this(c, hidden, date, keyInfo, slimeSeeds, Map.of());
+            this(c, hidden, date, keyInfo, slimeSeeds, Map.of(), Map.of());
         }
         int info(String key) { return keyInfo.getOrDefault(key, (int) KeyRules.BUILT); }
         Long seed(SiteIndex idx, int world) {
@@ -552,7 +553,7 @@ final class Fold {
             KindDesk.Ask ai = cfg.ai().get(s.id);
             boolean atOnce = false;
             if (ai != null && s.kindSet == null && KindDesk.same(ai, n, s.mats)) {
-                atOnce = s.aiKind == null || KindDesk.shownByDeaths(ai);
+                atOnce = s.aiKind == null || KindDesk.shownByDeaths(ai, cfg.mobAdds());
                 s.aiKind = ai.kind(); s.aiConf = ai.confidence(); s.aiNet = ai.net(); s.aiTop5 = ai.top5(); s.aiProd = ai.prod(); s.aiAsked = ds; s.aiList = ai.list();
             }
             if ("build".equals(s.kind)) s.kind = null;   // stored by older versions: no kind at all
@@ -607,7 +608,7 @@ final class Fold {
                         }
                     } else if (big) {
                         r.alerts.add(new Alert(1, "Building check: " + bn + " broke about " + round10(nn) + " blocks of a build " + vn + " made. "
-                                + bn + " is not listed as a builder there, so this could be teamwork or could be griefing. It was not printed. "
+                                + bn + " is not listed as a builder there, so this could be an accident, teamwork or griefing. It was not printed. "
                                 + "Worth checking before saying anything."));
                         s.harmed = true;
                         o.leftOut = true;
@@ -755,7 +756,7 @@ final class Fold {
             case "fire" -> "burned";
             case "tnt" -> "blown up by TNT";
             case "wither" -> "blown up by a wither";
-            case "explosion" -> "blown up by a bed, respawn anchor, end crystal or ghast";
+            case "explosion" -> "blown up by an explosion";
             default -> "lost (" + cause + ")";
         };
     }

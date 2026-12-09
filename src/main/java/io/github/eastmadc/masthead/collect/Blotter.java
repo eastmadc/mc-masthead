@@ -11,7 +11,6 @@ import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.TileState;
-import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.AnimalTamer;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Entity;
@@ -218,6 +217,9 @@ public final class Blotter implements Listener {
             } else if (ev.getDamager() instanceof Player a && ev.getEntity() instanceof Tameable t && t.isTamed()
                     && t.getOwner() instanceof AnimalTamer o && o.getName() != null && !o.getUniqueId().equals(a.getUniqueId())) {
                 add("hit_pet", a.getName(), o.getName(), nice(t), 1);
+            } else if (ev.getDamager() instanceof Projectile p && !(p instanceof Egg || p instanceof Snowball) && p.getShooter() instanceof Player a
+                    && ev.getEntity() instanceof Player b && ev.getFinalDamage() > 0) {   // eggs and snowballs are their own kinds; a shot that did no harm is no news
+                add("bonked", a.getName(), b.getName(), nice(p), 1);
             }
         });
     }
@@ -235,7 +237,7 @@ public final class Blotter implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMount(EntityMountEvent ev) {
         safe(() -> {
-            if (ev.getEntity() instanceof Player a && ev.getMount() instanceof AbstractHorse h && h.isTamed()
+            if (ev.getEntity() instanceof Player a && ev.getMount() instanceof Tameable h && h.isTamed()
                     && h.getOwner() instanceof AnimalTamer o && o.getName() != null && !o.getUniqueId().equals(a.getUniqueId()))
                 add("rode_horse", a.getName(), o.getName(), nice(h), 1);
         });

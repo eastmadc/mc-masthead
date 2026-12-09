@@ -26,8 +26,11 @@ One JSON object per line, appended in time order. `t` = epoch seconds.
   Since 2.0.1 the recorder replaces a mob's name tag and a renamed weapon with the plain type before it stores the line
   ("Alice was slain by Zombie", "[Trident]") and adds `"v":2`. A line without `"v":2` (older recorder, or another tool)
   is dropped when, after taking out the players' names, it still has a digit or a `[`: that is text a player typed.
+  Since 1.1.0 it also writes `dk`, the death message's translation key (`""` for another plugin's text), plus
+  `"self":true` when the killer is the victim and `"hunted":true` when a mob was targeting them at the lethal hit.
 - `adv`: only advancements that are announced in chat (they have a display and `announce_to_chat`; never recipes).
-  `title` is the plain display title, 1 to 60 characters, with no `]`.
+  `title` is the plain display title, 1 to 60 characters, with no `]`. `frame` is challenge, goal or task; since 1.1.0
+  `id` is the advancement's key (`minecraft:story/mine_diamond`).
 - Other `k` values are ignored. At most 20000 events per window are read.
 
 ## blotter/DATE.jsonl, mailroom/DATE.jsonl

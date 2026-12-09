@@ -81,6 +81,9 @@ public final class FeaturesTest {
         t(of(m("smoker", 3, "bookshelf", 6)).equals(list("bookshelves", "6")), "a house's 3 smokers are a kitchen; 6 bookshelves show: " + of(m("smoker", 3, "bookshelf", 6)));
         t(of(m("water_cauldron", 2, "cauldron", 2), m("leatherworker", 1), Map.of()).equals(list("leatherworker_trading", "4", "leatherworker_villagers", "1")), "cauldrons of any fill");
         t(of(m("lectern", -5, "chest", -40)).equals("[]"), "negative counts are none");
+        // G4: copper chests (any stage, waxed) are storage; ender chests are not
+        t(of(m("copper_chest", 12, "waxed_oxidized_copper_chest", 4)).equals(list("storage", "16")) && of(m("ender_chest", 20)).equals("[]")
+                && of(m("chest", 10, "ender_chest", 10, "trapped_chest", 6)).equals(list("storage", "16")), "G4: copper chests count, ender chests do not");
         // the entry field: at most MAX, ids and counts only
         Map<String, Integer> lots = new HashMap<>();
         for (String c : Features.CROPS.keySet()) for (String k : Features.CROPS.get(c)) lots.put(k, 9);
@@ -128,13 +131,13 @@ public final class FeaturesTest {
     /** What the desk keeps for an answer {kind, second}, or "-". */
     static String pick(KindDesk.Card c, String kind, String second) {
         String ans = "{\"A\":{\"kind\":\"" + kind + "\"" + (second == null ? "" : ",\"second\":\"" + second + "\"") + ",\"confidence\":\"high\"}}";
-        var got = KindDesk.read(ans, List.of(c));
+        var got = KindDesk.read(ans, List.of(c), Map.of());
         return got.containsKey(c.site()) ? got.get(c.site()).kind() + "/" + got.get(c.site()).confidence() : "-";
     }
 
-    static void yes(String kind, KindDesk.Card c) { t(KindDesk.fits(kind, c), kind + " fits " + c.blocks() + " " + c.prod()); }
+    static void yes(String kind, KindDesk.Card c) { t(KindDesk.fits(kind, c, Map.of()), kind + " fits " + c.blocks() + " " + c.prod()); }
 
-    static void no(String kind, KindDesk.Card c) { t(!KindDesk.fits(kind, c), kind + " vetoed for " + c.blocks() + " " + c.prod()); }
+    static void no(String kind, KindDesk.Card c) { t(!KindDesk.fits(kind, c, Map.of()), kind + " vetoed for " + c.blocks() + " " + c.prod()); }
 
     static void vetoes() {
         // crops: 8+ of that crop's block
@@ -225,7 +228,7 @@ public final class FeaturesTest {
         t(j.getAsJsonObject("materials_net").size() == 25 && !j.getAsJsonObject("materials_net").has("lectern"), "the top 25 are fillers");
         t(j.getAsJsonObject("notable_blocks").toString().equals("{\"lectern\":17,\"melon_stem\":9}"), "notable_blocks: telling keys past the top 25, positive only: " + j.get("notable_blocks"));
         KindDesk.Card c = KindDesk.card(1, j, KI);
-        t(c.blocks().get("lectern") == 17 && c.crops() == 9 && KindDesk.fits("melon_farm", c), "the vetoes read notable_blocks");
+        t(c.blocks().get("lectern") == 17 && c.crops() == 9 && KindDesk.fits("melon_farm", c, Map.of()), "the vetoes read notable_blocks");
         t(KindDesk.RULES.contains("\"notable_blocks\""), "the prompt explains notable_blocks");
         for (String bad : List.of("filler", "oak_planks")) t(!j.get("notable_blocks").toString().contains(bad), "plain blocks stay out of notable_blocks");
     }

@@ -1,0 +1,1177 @@
+golden-check: 1.0.3 = 31930c3, this tree = Masthead 1.1.0
+changed  facts-daily.json (43 lines)
+  I3 non-block used items no longer pushed out  - today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + owner.today.killed_by_mob = {}
+changed  facts-weekly-fish.json (68 lines)
+  A1, A2 new key killed_by_mob  + today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + today.TownFounder.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A1, A2 new key killed_by_mob  + owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + owner.today.killed_by_mob = {}
+changed  facts-weekly.json (82 lines)
+  I3 non-block used items no longer pushed out  - today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + owner.today.killed_by_mob = {}
+changed  kinds-cards.txt (6 lines)
+  D3 the kinds desk's three mob-farm lines  - - zombie_farm: a farm for zombies, husks or drowned
+  D3 the kinds desk's three mob-farm lines  - - skeleton_farm: a farm for skeletons or strays
+  D3 the kinds desk's three mob-farm lines  + - zombie_farm: a farm for zombie, husk, drowned, zombie villager, frostbite or zoglin
+  D3 the kinds desk's three mob-farm lines  + - skeleton_farm: a farm for skeleton, stray, bogged, parched or wither skeleton
+  D3 the kinds desk's three mob-farm lines  - - raid_farm: a farm for raids (pillagers, vindicators, evokers, ravagers)
+  D3 the kinds desk's three mob-farm lines  + - raid_farm: a farm for raids (pillager, vindicator, evoker, ravager or illusioner)
+changed  kinds-new-mobs.txt (6 lines)
+  D3 the kinds desk's three mob-farm lines  - - zombie_farm: a farm for zombies, husks or drowned
+  D3 the kinds desk's three mob-farm lines  - - skeleton_farm: a farm for skeletons or strays
+  D3 the kinds desk's three mob-farm lines  + - zombie_farm: a farm for zombie, husk, drowned, zombie villager, frostbite or zoglin
+  D3 the kinds desk's three mob-farm lines  + - skeleton_farm: a farm for skeleton, stray, bogged, parched or wither skeleton
+  D3 the kinds desk's three mob-farm lines  - - raid_farm: a farm for raids (pillagers, vindicators, evokers, ravagers)
+  D3 the kinds desk's three mob-farm lines  + - raid_farm: a farm for raids (pillager, vindicator, evoker, ravager or illusioner)
+changed  plain-daily.html (2 lines)
+  E1 no longer goofy: lines with no dk, onFire  - <p>TownFounder: killed 6 iron golems; died in a goofy way (fall damage): &quot;TownFounder fell from a high place&quot;; died in a goofy way (burned): &quot;TownFounder burned to death&quot;</p>
+  E1 no longer goofy: the winner's reasons line  + <p>TownFounder: killed 6 iron golems</p>
+changed  plain-weekly.html (6 lines)
+  U1 "-" in Highlights  - <td>-1060</td>
+  U1 "-" in Highlights  + <td>-</td>
+  U1 stat reasons skipped: the winner's reasons line  - <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; mined 7 diamond ore; killed 104 mobs</p>
+  U1 stat reasons skipped: the winner's reasons line  + <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; killed 104 mobs; flew 1,500 m with an elytra</p>
+  E1 no longer goofy: lines with no dk, onFire  - <p>TownFounder: killed 6 iron golems; died in a goofy way (burned): &quot;TownFounder burned to death&quot;; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+  E1 no longer goofy: the winner's reasons line  + <p>TownFounder: killed 6 iron golems; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+changed  prompt-daily-classic.txt (50 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-daily-default-fish.txt (58 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  C3, C4 the watch animal's plural and capitals  - skip one only when its data is empty: "Front page" (2-3 stories in 2-3 paragraphs, the best one first), the two awards, "Obituaries", "Police Blotter", "Cold Case Files" (only if in the data), "Achievements unlocked" (whenever "advancements" has entries), "Planning & Zoning" (only if "construction" is in the data), "Sports", "Tropical_fish Watch", "From the Coop Office: TownFounder", "Horoscopes [...]
+  C3, C4 the watch animal's plural and capitals  + skip one only when its data is empty: "Front page" (2-3 stories in 2-3 paragraphs, the best one first), the two awards, "Obituaries", "Police Blotter", "Cold Case Files" (only if in the data), "Achievements unlocked" (whenever "advancements" has entries), "Planning & Zoning" (only if "construction" is in the data), "Sports", "Tropical Fish Watch", "From the Coop Office: TownFounder", "Horoscopes [...]
+  C3, C4 the watch animal's plural and capitals  - - "Tropical_fish Watch": 1-2 sentences using ONLY "chicken_watch": who and the count, ending on a verdict on the play. If nothing happened to tropical_fishes today, skip it.
+  C3, C4 the watch animal's plural and capitals  + - "Tropical Fish Watch": 1-2 sentences using ONLY "chicken_watch": who and the count, ending on a verdict on the play. If nothing happened to tropical fish today, skip it.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  C3, C4 the watch animal's plural and capitals  - never a sentence on its own ("Rough as hell."), never the same swear or "as hell" twice in a paper. Never on weather, server, building, Tropical_fish Watch, horoscope or owner-estate lines, never aimed at a player, and never in a sentence about luck, ore or suspicion. No WTF and no acronyms.
+  C3, C4 the watch animal's plural and capitals  + never a sentence on its own ("Rough as hell."), never the same swear or "as hell" twice in a paper. Never on weather, server, building, Tropical Fish Watch, horoscope or owner-estate lines, never aimed at a player, and never in a sentence about luck, ore or suspicion. No WTF and no acronyms.
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-daily-default.txt (52 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-daily-group-chat.txt (52 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-daily-newsroom.txt (52 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-daily-sportscast.txt (52 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 860
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1460
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",860]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1460]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (fall damage): \"TownFounder fell from a high place\""
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Cara_3","died 3 times"]
+  D1 friendly-kill reasons: pushed out of the top 3 by them  - DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed Cara_3's wolf"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 4 happy ghasts"]
+  D1 friendly-kill reasons for copper_golem and happy_ghast  + DATA.awards.headless_chicken.runners_up[] = ["Bob_22","killed 5 copper golems"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4760
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5360
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-classic.txt (89 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-default-fish.txt (98 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  C3, C4 the watch animal's plural and capitals  - skip one only when its data is empty: "Front page" (2-3 stories in 2-3 paragraphs, the best one first), the two awards, "Obituaries", "Police Blotter", "Cold Case Files" (only if in the data), "Achievements unlocked" (whenever "advancements" has entries), "Planning & Zoning" (only if "construction" is in the data), "Sports", "Tropical_fish Watch", "From the Coop Office: TownFounder", "Horoscopes [...]
+  C3, C4 the watch animal's plural and capitals  + skip one only when its data is empty: "Front page" (2-3 stories in 2-3 paragraphs, the best one first), the two awards, "Obituaries", "Police Blotter", "Cold Case Files" (only if in the data), "Achievements unlocked" (whenever "advancements" has entries), "Planning & Zoning" (only if "construction" is in the data), "Sports", "Tropical Fish Watch", "From the Coop Office: TownFounder", "Horoscopes [...]
+  C3, C4 the watch animal's plural and capitals  - - "Tropical_fish Watch": 1-2 sentences using ONLY "chicken_watch": who and the count, ending on a verdict on the play. If nothing happened to tropical_fishes today, skip it.
+  C3, C4 the watch animal's plural and capitals  + - "Tropical Fish Watch": 1-2 sentences using ONLY "chicken_watch": who and the count, ending on a verdict on the play. If nothing happened to tropical fish today, skip it.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  C3, C4 the watch animal's plural and capitals  - never a sentence on its own ("Rough as hell."), never the same swear or "as hell" twice in a paper. Never on weather, server, building, Tropical_fish Watch, horoscope or owner-estate lines, never aimed at a player, and never in a sentence about luck, ore or suspicion. No WTF and no acronyms.
+  C3, C4 the watch animal's plural and capitals  + never a sentence on its own ("Rough as hell."), never the same swear or "as hell" twice in a paper. Never on weather, server, building, Tropical Fish Watch, horoscope or owner-estate lines, never aimed at a player, and never in a sentence about luck, ore or suspicion. No WTF and no acronyms.
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  F2 the tech-tree read matches the real title  + - a tech-tree day (gear advancements plus better pickaxes): Cara_3: "Isn't It Iron Pick?", iron pickaxe crafted 1
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-default.txt (92 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  F2 the tech-tree read matches the real title  + - a tech-tree day (gear advancements plus better pickaxes): Cara_3: "Isn't It Iron Pick?", iron pickaxe crafted 1
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-group-chat.txt (92 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  F2 the tech-tree read matches the real title  + - a tech-tree day (gear advancements plus better pickaxes): Cara_3: "Isn't It Iron Pick?", iron pickaxe crafted 1
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-newsroom.txt (92 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  F2 the tech-tree read matches the real title  + - a tech-tree day (gear advancements plus better pickaxes): Cara_3: "Isn't It Iron Pick?", iron pickaxe crafted 1
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  prompt-weekly-sportscast.txt (92 lines)
+  G12 the hard-line exception  - - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line in its usual friends-messing-around voice.
+  G12 the hard-line exception  + - Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone damaged another player's build, except a "broke_build" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  - - "killed", "mined", "used", "crafted" and "broken" (tools and armor worn out) are top lists: a missing item is unknown, not zero.
+  I1 the maps line (the default voice; the classic voice since the update-day reading)  + - "killed", "killed_by_mob" (the mobs that killed them), "mined", "used", "crafted", "broken" (tools and armor worn out) and "other_stats" are top lists: a missing item or number is unknown, not zero.
+  D5 the rode_horse meaning  - rode_horse: a rode b's horse (x = horse/donkey/...)
+  D5 the rode_horse meaning  + rode_horse: a rode b's tamed animal (x = which one: horse, donkey, nautilus...)
+  G12 the broke_build meaning  - broke_build: a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)
+  G12 the broke_build meaning  + broke_build: blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)
+  I3 non-block used items: the game word their ender pearls bring  + - pearled: threw an ender pearl
+  F2 the tech-tree read matches the real title  + - a tech-tree day (gear advancements plus better pickaxes): Cara_3: "Isn't It Iron Pick?", iron pickaxe crafted 1
+  I3 non-block used items no longer pushed out  - DATA.today.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.ender_pearl = 40
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.bow = 30
+  I3 non-block used items no longer pushed out  + DATA.today.Bob_22.used.fishing_rod = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.today.Alice_1.eggs = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.today.Alice_1.eggs = 110
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.slime = 3
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.stray = 2
+  A5 top-15 order, ties by key  - DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.pillager = 2
+  A5 top-15 order, ties by key  + DATA.today.Alice_1.killed.stray = 2
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.skeleton = 1
+  A1, A2 new key killed_by_mob  + DATA.today.Alice_1.killed_by_mob.zombie = 1
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.pot_flower = 2
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.damage_dealt = 200
+  A1, A5 new key other_stats  + DATA.today.Alice_1.other_stats.open_chest = 20
+  A1, A2 new key killed_by_mob  + DATA.today.Cara_3.killed_by_mob.creeper = 1
+  U1 rebased named numbers left out  - DATA.today.Dee_4.blocks_mined = -1060
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.today.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.today.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.today.TownFounder.killed_by_mob = {}
+  I3 non-block used items no longer pushed out  - DATA.week.Bob_22.used = {}
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.ender_pearl = 280
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.bow = 210
+  I3 non-block used items no longer pushed out  + DATA.week.Bob_22.used.fishing_rod = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Bob_22.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.week.Alice_1.eggs = 420
+  A9 eggs thrown counts blue and brown eggs  + DATA.week.Alice_1.eggs = 770
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.slime = 21
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.stray = 14
+  A5 top-15 order, ties by key  - DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.pillager = 14
+  A5 top-15 order, ties by key  + DATA.week.Alice_1.killed.stray = 14
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.skeleton = 7
+  A1, A2 new key killed_by_mob  + DATA.week.Alice_1.killed_by_mob.zombie = 7
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.pot_flower = 14
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.damage_dealt = 1400
+  A1, A5 new key other_stats  + DATA.week.Alice_1.other_stats.open_chest = 140
+  A1, A2 new key killed_by_mob  + DATA.week.Cara_3.killed_by_mob.creeper = 7
+  U1 rebased named numbers left out  - DATA.week.Dee_4.blocks_mined = -400
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_diamond_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_ancient_debris = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_emerald_ore = 0
+  U1 rebased named numbers left out  - DATA.week.Dee_4.mined_deepslate_emerald_ore = 0
+  A1, A2 new key killed_by_mob  + DATA.week.Dee_4.killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.week.TownFounder.killed_by_mob = {}
+  A9 eggs thrown counts blue and brown eggs  - DATA.season_totals.Alice_1.eggs = 920
+  A9 eggs thrown counts blue and brown eggs  + DATA.season_totals.Alice_1.eggs = 1570
+  A9 eggs thrown: the egg boards  - DATA.leaders.eggs[] = ["Alice_1",920]
+  A9 eggs thrown: the egg boards  + DATA.leaders.eggs[] = ["Alice_1",1570]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["TownFounder",1800]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Bob_22",1200]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.blocks_mined[] = ["Alice_1",407]
+  A9 eggs thrown: the egg boards  - DATA.leaders_today.eggs[] = ["Alice_1",60]
+  A9 eggs thrown: the egg boards  + DATA.leaders_today.eggs[] = ["Alice_1",110]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_deepslate_diamond_ore[] = ["Alice_1",4]
+  U1 rebased named numbers left out: their boards  - DATA.leaders_today.mined_diamond_ore[] = ["Alice_1",3]
+  U1 stat reasons skipped on rebase days  - DATA.awards.golden_egg.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + DATA.awards.golden_egg.reasons[] = "flew 1,500 m with an elytra"
+  F1 advancement scores: an unpriced vanilla challenge scores 50  + DATA.awards.golden_egg.runners_up[] = ["Dee_4","unlocked the achievement [Very Very Frightening]"]
+  F1 advancement scores: pushed out of the top 3 by them  - DATA.awards.golden_egg.runners_up[] = ["Cara_3","made 25 villager trades"]
+  E1 no longer goofy: lines with no dk, onFire  - DATA.awards.headless_chicken.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  C4 award reasons use StylePrompt.plural  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolfs"]
+  C4 award reasons use StylePrompt.plural  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed 2 wolves"]
+  underscores in ride and pet reasons  - DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical_fish"]
+  underscores in ride and pet reasons  + DATA.awards.headless_chicken.runners_up[] = ["Alice_1","killed Bob_22's tropical fish"]
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.season.eggs_thrown = 4970
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.season.eggs_thrown = 5620
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.eggs_thrown = 210
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.eggs_thrown = 260
+  A9 eggs thrown counts blue and brown eggs  - DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 60
+  A9 eggs thrown counts blue and brown eggs  + DATA.chicken_watch.today.by_player.Alice_1.eggs_thrown = 110
+  A1, A2 new key killed_by_mob  + DATA.owner.season.top_killed_by_mob = {}
+  A1, A2 new key killed_by_mob  + DATA.owner.today.killed_by_mob = {}
+changed  render/archive.html (6 lines)
+  U1 "-" in Highlights  - <td>-1060</td>
+  U1 "-" in Highlights  + <td>-</td>
+  U1 stat reasons skipped: the winner's reasons line  - <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; mined 7 diamond ore; killed 104 mobs</p>
+  U1 stat reasons skipped: the winner's reasons line  + <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; killed 104 mobs; flew 1,500 m with an elytra</p>
+  E1 no longer goofy: lines with no dk, onFire  - <p>TownFounder: killed 6 iron golems; died in a goofy way (burned): &quot;TownFounder burned to death&quot;; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+  E1 no longer goofy: the winner's reasons line  + <p>TownFounder: killed 6 iron golems; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+changed  render/game.json (7 lines)
+  U1 stat reasons skipped on rebase days  - coolest.reasons[] = "mined 7 diamond ore"
+  U1 stat reasons skipped: the next reason moves up  + coolest.reasons[] = "flew 1,500 m with an elytra"
+  E1 no longer goofy: lines with no dk, onFire  - most_sus.reasons[] = "died in a goofy way (burned): \"TownFounder burned to death\""
+  U1 stat reasons skipped: the winner's reasons line  - sections[].p[] = "Alice_1: unlocked the achievement [Sky's the Limit]; mined 7 diamond ore; killed 104 mobs"
+  U1 stat reasons skipped: the winner's reasons line  + sections[].p[] = "Alice_1: unlocked the achievement [Sky's the Limit]; killed 104 mobs; flew 1,500 m with an elytra"
+  E1 no longer goofy: lines with no dk, onFire  - sections[].p[] = "TownFounder: killed 6 iron golems; died in a goofy way (burned): \"TownFounder burned to death\"; died in a goofy way (fall damage): \"TownFounder hit the ground too hard\""
+  E1 no longer goofy: the winner's reasons line  + sections[].p[] = "TownFounder: killed 6 iron golems; died in a goofy way (fall damage): \"TownFounder hit the ground too hard\""
+changed  render/index.html (6 lines)
+  U1 "-" in Highlights  - <td>-1060</td>
+  U1 "-" in Highlights  + <td>-</td>
+  U1 stat reasons skipped: the winner's reasons line  - <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; mined 7 diamond ore; killed 104 mobs</p>
+  U1 stat reasons skipped: the winner's reasons line  + <p>Alice_1: unlocked the achievement [Sky&#x27;s the Limit]; killed 104 mobs; flew 1,500 m with an elytra</p>
+  E1 no longer goofy: lines with no dk, onFire  - <p>TownFounder: killed 6 iron golems; died in a goofy way (burned): &quot;TownFounder burned to death&quot;; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+  E1 no longer goofy: the winner's reasons line  + <p>TownFounder: killed 6 iron golems; died in a goofy way (fall damage): &quot;TownFounder hit the ground too hard&quot;</p>
+same     render/mailbag.json
+changed  render/owner.html (8 lines)
+  A6 the owner Other kills row  + <tr>
+  A7 the owner's Diamond spear row  + <td>Diamond spear</td>
+  A7 the owner's Diamond spear row  + <td class="n">85</td>
+  A6 the owner Other kills row  + </tr>
+  A6 the owner Other kills row  + </tr>
+  A6 the owner Other kills row  + <tr>
+  A6 the owner Other kills row  + <td>Other kills</td>
+  A6 the owner Other kills row  + <td>iron golem 82, rabbit 34</td>
+changed  render/players.html (2 lines)
+  A9 eggs thrown: the Egg Lord card  - <dd>920 <span class="rk">#2</span>
+  A9 eggs thrown: the Egg Lord card  + <dd>1,570 <span class="rk">#2</span>
+
+rule E1 no longer goofy: lines with no dk, onFire (AwardsTest.goofy, RecorderFlowTest): 28 lines
+rule E1 no longer goofy: the winner's reasons line (AwardsTest.goofy): 10 lines
+rule F1 advancement scores: an unpriced vanilla challenge scores 50 (AwardsTest (price)): 8 lines
+rule F1 advancement scores: pushed out of the top 3 by them (AwardsTest (price)): 8 lines
+rule D1 friendly-kill reasons for copper_golem and happy_ghast (ReviewRound2FactsTest (D1 reasons)): 14 lines
+rule D1 friendly-kill reasons: pushed out of the top 3 by them (ReviewRound2FactsTest (D1 reasons)): 14 lines
+rule C4 award reasons use StylePrompt.plural (ReviewRound2FactsTest): 30 lines
+rule underscores in ride and pet reasons (AwardsTest (skeleton horse)): 16 lines
+rule G12 the broke_build meaning (EditionUnitTest (G12)): 24 lines
+rule G12 the hard-line exception (EditionUnitTest (G12), ConstructionGateTest): 24 lines
+rule A9 eggs thrown counts blue and brown eggs (ReviewRound2FactsTest, EditionUnitTest, MailroomTest): 160 lines
+rule A9 eggs thrown: the egg boards (ReviewRound2FactsTest): 60 lines
+rule A9 eggs thrown: the Egg Lord card (EditionUnitTest): 2 lines
+rule A1, A2 new key killed_by_mob (UpgradeTest (A2)): 168 lines
+rule A1, A5 new key other_stats (UpgradeTest (A1, A5)): 69 lines
+rule A5 top-15 order, ties by key (UpgradeTest (A5)): 138 lines
+rule U1 rebased named numbers left out (UpgradeTest (U1 m1)): 96 lines
+rule U1 rebased named numbers left out: their boards (UpgradeTest (U1 fakes)): 40 lines
+rule U1 "-" in Highlights (UpgradeTest (U1 m1 Highlights)): 6 lines
+rule U1 stat reasons skipped on rebase days (UpgradeTest (U1 Awards on a rebase day)): 9 lines
+rule U1 stat reasons skipped: the next reason moves up (UpgradeTest (U1 Awards on a rebase day)): 9 lines
+rule U1 stat reasons skipped: the winner's reasons line (UpgradeTest (U1 Awards on a rebase day)): 8 lines
+rule A6 the owner Other kills row (EditionUnitTest (A6)): 6 lines
+rule C3, C4 the watch animal's plural and capitals (EditionUnitTest (Wanted by the, watchTitle)): 12 lines
+rule I1 the maps line (the default voice; the classic voice since the update-day reading) (VoiceTest (snapshot), EditionUnitTest): 22 lines
+rule D5 the rode_horse meaning (EditionUnitTest, VoiceTest (snapshot)): 24 lines
+rule D3 the kinds desk's three mob-farm lines (KindDeskTest (D3 lines)): 12 lines
+rule I3 non-block used items no longer pushed out (UpgradeTest (I3)): 84 lines
+rule I3 non-block used items: the game word their ender pearls bring (UpgradeTest (I3), ReviewRound2FactsTest (PRIV-R2-3)): 10 lines
+rule F2 the tech-tree read matches the real title (EditionUnitTest (backers tech-tree)): 5 lines
+rule A7 the owner's Diamond spear row (EditionUnitTest (diamond_spear)): 2 lines
+not in these outputs: construction card and kind goldens from fixture tags, G1-G6, the ground lines and D3's adds: ConstructionTest, KindDeskTest, CaptureTest
+not in these outputs: every saved kinds answer asked once more (D3): KindDeskTest
+not in these outputs: the explosion and non-builder alert texts (G7, G12): ConstructionTest
+not in these outputs: the resume reply after a stop (G0): ConstructionTest, MailroomTest
+25 files, 1113 changed lines, 0 unlisted
+PASS golden check: every other key and line keeps its exact value

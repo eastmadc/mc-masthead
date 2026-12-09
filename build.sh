@@ -19,8 +19,24 @@ if [ "${1:-}" = test ]; then
   TCP=$(ls lib/test/*.jar 2>/dev/null | paste -sd: || true)
   "$J/javac" --release 21 -nowarn -Xlint:-options -encoding UTF-8 -cp "build/classes:$CP:$TCP" -d build/test $(find src/test/java -name '*.java')
   R="build/classes:build/test:$CP:$TCP"
-  for t in config.SettingsLoaderTest construction.ConstructionTest construction.ConstructionIOTest construction.KindDeskTest construction.FeaturesTest construction.ProductionTest construction.OpeningTest construction.ReviewRound2Test construction.SignNamesTest facts.ConstructionFactsTest facts.ReviewRound2FactsTest edition.ConstructionGateTest facts.SmokeTest facts.BuildingTest edition.EditionUnitTest edition.VoiceTest collect.DeathTextTest collect.RecorderLockTest collect.BlotterOwnerTest pipeline.PipelineTest game.MailroomTest web.WebServerTest writer.AnthropicWriterTest writer.OpenAiCompatibleWriterTest writer.CommandExchangeWriterTest; do
-    "$J/java" -cp "$R" io.github.eastmadc.masthead.$t > "build/test-$t.log" 2>&1 && echo "PASS $t" || { echo "FAIL $t (build/test-$t.log)"; exit 1; }
+  # J1(e2): the plugin must link and compile against the newest server's API (lib/link). The compile goes to its own
+  # folder, so the shipped classes stay Java 21. A deprecation is listed for the reader; any other warning fails.
+  [ -d lib/link ] || { echo "run tools/fetch-libs.sh first (lib/link)"; exit 1; }
+  LCP=$( (ls lib/link/*.jar; ls lib/compile/*.jar | grep -v -e /paper-api- -e /adventure- -e /examination- -e /option-) | paste -sd:)
+  if "$J/javac" --release 25 -Xlint:removal,deprecation -Xlint:-options -encoding UTF-8 -cp "$LCP" -d build/link $(find src/main/java -name '*.java') > build/test-link-javac.log 2>&1 \
+      && ! grep 'warning:' build/test-link-javac.log | grep -qv '\[deprecation\]'; then
+    echo "PASS javac --release 25 against lib/link"; grep '\[deprecation\]' build/test-link-javac.log | sed 's/^/  /' || true
+  else cat build/test-link-javac.log; echo "FAIL javac against lib/link (build/test-link-javac.log)"; exit 1; fi
+  "$J/java" -cp "$R" io.github.eastmadc.masthead.content.LinkCheck build/classes lib/link > build/test-LinkCheck.log 2>&1 \
+    && echo "PASS content.LinkCheck against lib/link" || { cat build/test-LinkCheck.log; echo "FAIL content.LinkCheck (build/test-LinkCheck.log)"; exit 1; }
+  TT=$(mktemp -d)  # every suite makes temp folders and keeps them; they can fill /tmp with GBs
+  trap 'rm -rf "$TT"' EXIT
+  # every *Test.java with a main runs, so a new suite cannot be left out; GoldenTest needs arguments, QrBitmapTest has its own line
+  for f in $(find src/test/java -name '*Test.java' | sort); do
+    grep -q 'static void main' "$f" || continue
+    c=${f#src/test/java/}; c=${c%.java}; c=${c//\//.}; t=${c#io.github.eastmadc.masthead.}
+    case $t in facts.GoldenTest|qr.QrBitmapTest) continue ;; esac
+    "$J/java" -Djava.io.tmpdir="$TT" -cp "$R" "$c" > "build/test-$t.log" 2>&1 && echo "PASS $t" || { echo "FAIL $t (build/test-$t.log)"; exit 1; }
   done
-  "$J/java" -cp "$R" io.github.eastmadc.masthead.qr.QrBitmapTest build/qr > build/test-qr.log 2>&1 && echo "PASS qr.QrBitmapTest" || { echo "FAIL qr"; exit 1; }
+  "$J/java" -Djava.io.tmpdir="$TT" -cp "$R" io.github.eastmadc.masthead.qr.QrBitmapTest build/qr > build/test-qr.log 2>&1 && echo "PASS qr.QrBitmapTest" || { echo "FAIL qr"; exit 1; }
 fi

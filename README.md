@@ -92,6 +92,7 @@ Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masth
 | Paper 1.21.11 | 21 | |
 | Paper 26.3 | 25 | |
 | Purpur 26.3 | 25 | a Paper fork; works the same |
+| Paper 26.4 | 25 | build 57 |
 
 Does **not** run on Spigot or CraftBukkit (Masthead uses Paper's own features, such as rich chat text and the letter
 form), on Folia (Folia only loads plugins built for it), or on vanilla or Fabric servers (they can't run Bukkit plugins).
@@ -154,6 +155,16 @@ and restart the server.
 which ones. It first saves the old file next to it as `config.yml.<date-time>.bak`, readable only by the server's user,
 because it holds your API key and alert addresses; delete it once you're happy. The rewrite keeps your values and
 comments, but may change quoting and list layout.
+
+**After a Minecraft update or a new datapack.**
+1. Nothing to set up. New mobs, blocks and items are counted from the first day, as ordinary kills and blocks. Killing
+   a new friendly mob counts toward the awards once a Masthead update has reviewed it. Biomes, effects and enchantments
+   (datapack ones too) have no game stats, so the paper does not track them.
+2. `/masthead status` says what Masthead held back on this server and why, for example a new game stat, block or death
+   type it has not reviewed yet.
+3. A datapack that changes block or mob tags reaches building news after a restart.
+4. Datapack advancements that show in chat are listed in Achievements and score like small tasks toward the day's
+   best-play award (Play of the Day by default). Ones a datapack puts under `minecraft:` score like vanilla ones.
 
 **Who writes it (`writer.mode`)**
 | mode | what you need |
@@ -338,6 +349,7 @@ already went to the owner, so `/masthead status` shows only how many. If a push 
 again every 10 minutes; the console says so without the letter text.
 With construction news on, the paper-is-out push also carries "Building check" lines and new build names, on ntfy and
 Discord alike (see "What leaves your server").
+It also carries Masthead's new notes on game content, the ones `/masthead status` shows.
 
 `alerts.helper-pushes-concerns: true` is for an exchange helper that pushes the files in `plugins/Masthead/concern/`
 to a grown-up (one small file per worried letter; the helper reads only its `name`). Those files are private to the
@@ -507,7 +519,7 @@ Masthead has no telemetry, no update check and no bStats. This is everything it 
 | `api.anthropic.com` | `writer.mode: anthropic` | Style prompt (it includes your `privacy.never-mention` topics) plus the day's facts: player names, stats, deaths, advancements, PvP, blotter names and counts, build counts, owner lore; with construction news on, each build's kind, size, what is inside and its name (a `/news build name`, or an accepted sign name when `sign-names` is on). The editor-desk call also sends player letters with their senders' names, and news tips without them. Letters that match a short built-in list of worry phrases, and letters or tips that name a player on `privacy.hide-players`, are never sent. Every other letter is sent with the sender's name, including ones the AI editor then flags as worried. With batch, the batch is deleted after use when Anthropic allows it; if the delete fails the console says so and Anthropic keeps it for 29 days. |
 | Your `base-url` (OpenRouter, Gemini, Ollama and so on) | `openai-compatible` | Same as above. |
 | Whatever your program contacts | `command` or `exchange` | Same as above, via your CLI. For example, `claude -p` sends it to Anthropic. |
-| Your ntfy topic or Discord webhook | `alerts.*` | Paper summary, the names of yesterday's readers, letter counts and short status notes. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`; never for `privacy.hide-players`) and new or cleared build names with their builders. Discord gets these names too. The name of the player who wrote a worried letter (ntfy and the helper only; Discord gets no name). |
+| Your ntfy topic or Discord webhook | `alerts.*` | Paper summary, the names of yesterday's readers, letter counts and short status notes. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`; never for `privacy.hide-players`; for big damage with no player on record: the cause, the permit number and every builder, never the place) and new or cleared build names with their builders. Discord gets these names too. The name of the player who wrote a worried letter (ntfy and the helper only; Discord gets no name). |
 
 - Check your AI provider's own privacy page for how it keeps and uses this data. For Anthropic, see
   [model training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training) and
@@ -528,7 +540,8 @@ the Anthropic library before any of Masthead's code runs, in every writer mode. 
 host to.
 
 ## Building
-`tools/fetch-libs.sh` (downloads the compile-time jars, checksum-verified), then `./build.sh` or `./build.sh test`.
+`tools/fetch-libs.sh` (downloads the compile-time jars, and the newest Paper API that `./build.sh test` checks the
+plugin against, all checksum-verified), then `./build.sh` or `./build.sh test`.
 Use JDK 25 and set `JAVA_HOME` to it. The published hash comes from a git clone of the release tag built with Temurin
 25.0.5.1+2, the JDK the GitHub build uses. The source zip gives a working jar with a different hash, and another JDK version may too.
 

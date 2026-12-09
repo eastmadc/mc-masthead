@@ -23,7 +23,7 @@
            "lore": ["The Torch Trail: Rex_Owner lit every cave under spawn with one long torch trail and walked out with a stack of diamonds. Nobody needs x-ray with that many torches."]},
  "recent_editions": [" Daily edition. Sol_Dig got cooked by a spider and the hens filed a complaint."],
  "deaths": ["Sol_Dig was slain by Spider", "Sol_Dig hit the ground too hard", "Sol_Dig was slain by Enderman"],
- "advancements": [["Kai_Ore", "Isn't It Iron Pick"], ["Kai_Ore", "Hot Topic"], ["Sol_Dig", "Acquire Hardware"], ["Sol_Dig", "Monster Hunter"]],
+ "advancements": [["Kai_Ore", "Isn't It Iron Pick?"], ["Kai_Ore", "Hot Topic"], ["Sol_Dig", "Acquire Hardware"], ["Sol_Dig", "Monster Hunter"]],
  "pvp": [],
  "building": {"blocks_today": 1486, "builders": [{"name": "Kai_Ore", "blocks_today": 1262, "materials": [{"what": "cobblestone", "blocks": 816}]}, {"name": "Wren_5", "blocks_today": 224, "materials": [{"what": "glass", "blocks": 41}]}]},
  "server": {"tps_avg": 20, "tps_min": 19.6, "peak_players": 3}}

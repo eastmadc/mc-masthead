@@ -5,6 +5,11 @@
 - `lib/compile/` is the javac classpath: Paper API 1.21.8 plus the jars its public API needs, and the Anthropic Java SDK.
 - `lib/test/` holds extra runtime jars. Only the AnthropicWriter mock-server test needs them; run that test with
   `lib/compile/*:lib/test/*`.
+- `lib/link/` holds the newest Minecraft version's Paper API and the Adventure jars that Paper server ships with
+  (Paper 26.4 build 53: Adventure 5.2.0). `./build.sh test` checks that the plugin still links and compiles against them,
+  so a method a newer Paper removed fails the build instead of a server. Nothing is built from them. When Masthead adopts
+  a new Minecraft version, change these versions together (DESIGN.md), then run `--pin`. The script deletes any jar
+  in these three folders that no line names, so an old version cannot stay on the classpath.
 
 On a server, Paper supplies Paper, Adventure, Gson, Guava and the rest. It downloads the SDK and the SDK's dependencies
 from the `plugin.yml` `libraries:` line:
@@ -67,8 +72,11 @@ run `tools/fetch-libs.sh --pin` and paste the printed SHA-256 into the script.
 | test | com.squareup.okio:okio-jvm | 3.6.0 | SDK runtime dependency (mock-server test only) |
 | test | io.opentelemetry:opentelemetry-api | 1.62.0 | SDK runtime dependency (mock-server test only) |
 | test | io.opentelemetry:opentelemetry-context | 1.62.0 | SDK runtime dependency (mock-server test only) |
+| link | io.papermc.paper:paper-api | 26.4.build.53-alpha | the newest server's API (Paper 26.4 build 53) |
+| link | net.kyori:adventure-api, -key, -text-minimessage, -text-serializer-commons, -gson, -json, -legacy, -plain, -text-logger-slf4j | 5.2.0 | the Adventure that Paper 26.4 build 53 ships |
+| link | net.kyori:option | 1.1.0 | Adventure 5.2.0 dependency |
 
-These are left out on purpose: fastutil, the maven-resolver jars and adventure-text-serializer-commons. javac
+These are left out of `lib/compile/` on purpose: fastutil, the maven-resolver jars and adventure-text-serializer-commons. javac
 does not need them to compile against the API we use. (`Plugin.getLog4JLogger()` returns a log4j type, so do not call
 it.)
 

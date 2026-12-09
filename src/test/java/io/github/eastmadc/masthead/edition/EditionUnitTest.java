@@ -26,12 +26,129 @@ public final class EditionUnitTest {
 
     static Settings sn() { return TestSettings.coop(); }
 
+    /** A6, A7, A9 on the pages, and the classic trim of a non-owner's minutes. */
+    static void statsPages(Settings sn, LocalDate upd) throws Exception {
+        // A6: every kill beyond the joke rows is under Other kills, with the cards' helper; player stays in the Real players row
+        StatsReader.Row k = new StatsReader.Row();
+        k.v.put("play_min", 600);
+        k.v.put("player_kills", 30L);
+        k.killed.putAll(Map.of("player", 30L, "zombie", 400L, "frostbite", 500L));
+        List<String[]> rows = killFeed(Pages.owner(sn, Map.of(sn.owner().name(), k), upd));
+        t(rows.stream().filter(r -> r[0].equals("Real players") && r[1].equals("30")).count() == 1 && rows.stream().filter(r -> r[0].equals("Other kills")).count() == 1
+                && rows.stream().noneMatch(r -> r[0].equals("Other kills") && r[1].contains("player")) && rows.stream().filter(r -> (r[0] + r[1]).toLowerCase().contains("zombie")).count() == 1,
+                "A6: Real players once, Other kills without player, zombie once: " + rows.stream().map(r -> r[0] + "=" + r[1]).toList());
+        String page = Pages.owner(sn, Map.of(sn.owner().name(), k), upd);
+        t(page.contains("<tr><td>Other kills</td><td>frostbite 500</td></tr>"), "A6: the Other kills cell is plain and reads frostbite 500");
+        k.killed.clear();
+        k.killed.put("zombie", 5L);
+        t(killFeed(Pages.owner(sn, Map.of(sn.owner().name(), k), upd)).stream().noneMatch(r -> r[0].equals("Other kills")), "A6: zombie only: no Other kills row");
+        k.killed.clear();
+        k.v.put("player_kills", 0L);
+        t(!Pages.owner(sn, Map.of(sn.owner().name(), k), upd).contains("Kill feed"), "A6: no kills: no Kill feed card");
+        k.killed.put("chicken", 3L);
+        Settings fr = TestSettings.with(new Settings.Tone("classic", "spicy", "pg13", "heavy", "teens", "normal", List.of(), List.of(), List.of()));
+        String frp = Pages.owner(fr, Map.of(fr.owner().name(), k), upd);
+        t(frp.contains("cooked from birth, literally") && killFeed(frp).stream().noneMatch(r -> r[0].equals("Other kills")), "A6: the fr chicken row keeps its label, chicken not under Other kills");
+        // A7: a diamond spear is a signature tool with its own row
+        StatsReader.Row sp = new StatsReader.Row();
+        sp.v.put("play_min", 600);
+        sp.used.put("diamond_spear", 4L);
+        String spp = Pages.owner(sn, Map.of(sn.owner().name(), sp), upd);
+        t(spp.contains("Diamond everything") && spp.contains("<td>Diamond spear</td><td class=\"n\">4</td>"), "A7: diamond spear: " + spp);
+        // A9: every egg the tag lists counts, through the cards' reader
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("eggs");
+        java.nio.file.Files.writeString(dir.resolve("usercache.json"), "[{\"uuid\":\"00000000-0000-0000-0000-00000000000a\",\"name\":\"fellow_kai\"}]");
+        java.nio.file.Files.writeString(dir.resolve("00000000-0000-0000-0000-00000000000a.json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":360000},"
+                + "\"minecraft:used\":{\"minecraft:egg\":3,\"minecraft:blue_egg\":5,\"minecraft:brown_egg\":2}}}");
+        Map<String, StatsReader.Row> eg = StatsReader.load(dir);
+        String cards = Pages.players(sn, eg, upd);
+        t(eg.get("fellow_kai").d("eggs") == 10 && cards.contains("Egg Lord"), "A9: 10 eggs and Egg Lord: " + eg.get("fellow_kai").v);
+        // the diamonds composite: every player mined deepslate diamond ore only, and each card shows 40
+        java.nio.file.Path dd = java.nio.file.Files.createTempDirectory("deepslate");
+        java.nio.file.Files.writeString(dd.resolve("usercache.json"), "[{\"uuid\":\"00000000-0000-0000-0000-00000000000a\",\"name\":\"fellow_kai\"},"
+                + "{\"uuid\":\"00000000-0000-0000-0000-00000000000b\",\"name\":\"fellow_mia\"}]");
+        for (String id : List.of("a", "b")) java.nio.file.Files.writeString(dd.resolve("00000000-0000-0000-0000-00000000000" + id + ".json"),
+                "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":360000},\"minecraft:mined\":{\"minecraft:deepslate_diamond_ore\":40}}}");
+        String dc = Pages.players(sn, StatsReader.load(dd), upd);
+        t(dc.split("<dt>diamond ore mined</dt><dd>40 ", -1).length == 3, "A1: both cards show 40 diamonds from deepslate ore alone");
+        // the classic trim: a non-owner's minutes leave by play_min, and no other_stats key carries them
+        java.nio.file.Path fd = java.nio.file.Files.createTempDirectory("classic-min");
+        for (int i = 0; i < 2; i++) {
+            java.nio.file.Path sd = java.nio.file.Files.createDirectories(fd.resolve("stats").resolve(upd.minusDays(1 - i).toString()));
+            java.nio.file.Files.writeString(sd.resolve("usercache.json"), "[{\"uuid\":\"00000000-0000-0000-0000-00000000000a\",\"name\":\"fellow_kai\"}]");
+            java.nio.file.Files.writeString(sd.resolve("00000000-0000-0000-0000-00000000000a.json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":" + 812 * 1200 * i
+                    + ",\"minecraft:total_world_time\":" + 812 * 1200 * i + ",\"minecraft:sneak_time\":" + 812 * 1200 * i + ",\"minecraft:fly_one_cm\":" + 300 * i + "}}}");
+        }
+        com.google.gson.JsonObject cf = new io.github.eastmadc.masthead.facts.FactsBuilder(fd, sn).writeTo(null).build(upd, java.time.LocalTime.of(5, 30));
+        String trimmed = ClassicPrompt.trim(sn, cf).toString();
+        t(cf.toString().contains("812") && !trimmed.contains("812") && !trimmed.contains("play_min") && trimmed.contains("fly_m"), "classic trim: no 812 and no play_min: " + trimmed);
+    }
+
+    /** I2: other_stats, then killed_by_mob, go before any row does; the quiet-players note does not fire. */
+    static void fitStrips() {
+        com.google.gson.JsonObject seen = new com.google.gson.JsonObject(), today = new com.google.gson.JsonObject();
+        for (int i = 0; i < 40; i++) {
+            com.google.gson.JsonObject r = PyJson.loads("{\"play_min\": " + (10 + i) + ", \"note\": \"" + "x".repeat(1320) + "\","
+                    + " \"other_stats\": {\"fly_m\": 900, \"pot_flower\": 3, \"target_hit\": 2, \"clean_banner\": 1, \"open_barrel\": 3},"
+                    + " \"killed_by_mob\": {\"zombie\": 2, \"skeleton\": 1, \"frostbite\": 1, \"creeper\": 1, \"spider\": 1}}").getAsJsonObject();
+            today.add("fellow_" + i, r);
+        }
+        seen.add("today", today);
+        seen.add("season_totals", PyJson.loads("{\"quiet_juno\": {\"mined\": 3}, \"quiet_bo\": {\"mined\": 1}, \"quiet_ash\": {\"placed\": 2}}"));   // in no other list
+        int full = Py.len(PyJson.dumpsCompact(seen));
+        List<String> notes = new ArrayList<>();
+        com.google.gson.JsonObject fit = StylePrompt.fit(seen, seen, notes);
+        com.google.gson.JsonObject ft = PyJson.objOf(fit, "today");
+        t(full > StylePrompt.DATA_MAX && ft.size() == 40 && notes.isEmpty() && ft.entrySet().stream().anyMatch(e -> !PyJson.objOf(e.getValue().getAsJsonObject(), "other_stats").isEmpty() || e.getValue().getAsJsonObject().has("killed_by_mob"))
+                && !PyJson.objOf(ft, "fellow_0").has("other_stats") && Py.len(PyJson.dumpsCompact(fit)) <= StylePrompt.DATA_MAX
+                && PyJson.objOf(fit, "season_totals").keySet().equals(Set.of("quiet_juno", "quiet_bo", "quiet_ash")), "I2: maps go first, quietest first; no row dropped: " + full + " " + notes);
+        for (int i = 0; i < 40; i++) PyJson.objOf(today, "fellow_" + i).addProperty("note", "x".repeat(1700));
+        notes.clear();
+        ft = PyJson.objOf(StylePrompt.fit(seen, seen, notes), "today");
+        t(ft.size() < 40 && !notes.isEmpty() && ft.entrySet().stream().noneMatch(e -> e.getValue().getAsJsonObject().has("other_stats") || e.getValue().getAsJsonObject().has("killed_by_mob")),
+                "I2: rows go only once no map is left: " + ft.size());
+        // stripping every map lands just under DATA_MAX: the running count misses one comma per map, so fit must measure again
+        for (int i = 0; i < 40; i++) PyJson.objOf(today, "fellow_" + i).addProperty("note", "");
+        com.google.gson.JsonObject bare = seen.deepCopy();
+        for (var e : PyJson.objOf(bare, "today").entrySet()) { e.getValue().getAsJsonObject().remove("other_stats"); e.getValue().getAsJsonObject().remove("killed_by_mob"); }
+        PyJson.objOf(today, "fellow_0").addProperty("note", "x".repeat(StylePrompt.DATA_MAX - 10 - Py.len(PyJson.dumpsCompact(bare))));
+        notes.clear();
+        fit = StylePrompt.fit(seen, seen, notes);
+        t(PyJson.objOf(fit, "today").size() == 40 && notes.isEmpty() && PyJson.objOf(fit, "season_totals").keySet().equals(Set.of("quiet_juno", "quiet_bo", "quiet_ash")),
+                "I2: stripped to DATA_MAX - 10, every season row stays: " + notes);
+    }
+
+    /** The owner page's Kill feed rows, cells with tags stripped. */
+    static List<String[]> killFeed(String page) {
+        List<String[]> out = new ArrayList<>();
+        int i = page.indexOf("Kill feed");
+        if (i < 0) return out;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<tr><td>(.*?)</td><td[^>]*>(.*?)</td></tr>").matcher(page.substring(i, page.indexOf("</section>", i)));
+        while (m.find()) out.add(new String[]{Py.stripTags(m.group(1), ""), Py.stripTags(m.group(2), "")});
+        return out;
+    }
+
+    /** J1(b): the Weapon stats tools, the Kill feed's joke rows and the lexicon's needs name ids some committed fixture has. */
+    static void ids() {
+        List<String> p = new ArrayList<>(io.github.eastmadc.masthead.content.Ids.check("item", Pages.TOOLS, "Pages.TOOLS"));
+        p.addAll(io.github.eastmadc.masthead.content.Ids.check("entity_type", Pages.KILL_ROWS, "Pages.KILL_ROWS"));
+        Map<String, String> registry = Map.of("killed", "entity_type", "mined", "block", "used", "item", "crafted", "item");
+        for (Lexicon.Term term : Lexicon.SHIPPED)
+            for (Map<String, Object> need : term.needs())
+                need.forEach((k, v) -> {
+                    if (registry.containsKey(k) && v instanceof Map<?, ?> ids)
+                        p.addAll(io.github.eastmadc.masthead.content.Ids.check(registry.get(k), ids.keySet().stream().map(String::valueOf).toList(), "lexicon " + term.term() + " " + k));
+                });
+        t(p.isEmpty(), String.join("\n", p));
+    }
+
     static void t(boolean cond, String msg) {
         if (!cond) throw new AssertionError(msg);
         ok++;
     }
 
     public static void main(String[] args) throws Exception {
+        ids();
         // quote rule
         String o = "nimbit is not a cheater, he just mines a lot";
         t(MailDesk.quoteOk(o, o), "whole");
@@ -176,6 +293,8 @@ public final class EditionUnitTest {
         System.out.println("unit tests passed: " + ok);
         int base = ok;
         extras();
+        statsPages(TestSettings.coop(), LocalDate.of(2026, 11, 5));
+        fitStrips();
         System.out.println("edition extras passed: " + (ok - base));
         base = ok;
         selfHosted();
@@ -183,6 +302,39 @@ public final class EditionUnitTest {
         base = ok;
         paperLanguage();
         System.out.println("paper.language checks passed: " + (ok - base));
+        base = ok;
+        brokeBuild();
+        System.out.println("broke_build wording checks passed: " + (ok - base));
+        techTree();
+    }
+
+    /** F2: a lexicon advancement matches the game's title whatever its punctuation ("Isn't It Iron Pick?" since 26.x). */
+    static void techTree() {
+        Lexicon.Term tech = Lexicon.SHIPPED.stream().filter(x -> x.term().equals("a tech-tree day")).findFirst().orElseThrow();
+        String real = io.github.eastmadc.masthead.content.Fixtures.newest().getAsJsonObject("advancements")
+                .getAsJsonObject("minecraft:story/iron_tools").get("title").getAsString();
+        for (String title : List.of(real, "Isn't It Iron Pick")) {
+            JsonObject f = com.google.gson.JsonParser.parseString("{\"today\":{\"Kai_Ore\":{\"crafted\":{\"iron_pickaxe\":1}}}}").getAsJsonObject();
+            JsonArray adv = new JsonArray(), pair = new JsonArray();
+            pair.add("Kai_Ore");
+            pair.add(title);
+            adv.add(pair);
+            f.add("advancements", adv);
+            t(!Lexicon.backers(tech, f).isEmpty(), "backers(tech-tree) with the title " + title);
+        }
+    }
+
+    /** G12: in both voices a broken build is told as maybe an accident, never as on purpose. */
+    static void brokeBuild() {
+        Settings classic = TestSettings.with(new Settings.Tone("classic", "spicy", "pg13", "light", "teens", "normal", List.of(), List.of(), List.of()));
+        for (Settings s : List.of(sn(), classic)) {
+            String p = StylePrompt.build(ConstructionGateTest.on(s, true, true));
+            int at = p.indexOf("BLOTTER MEANINGS (a =");
+            String meanings = p.substring(at, p.indexOf('\n', at));
+            t(meanings.contains("broke_build: blocks of b's build were broken by a, maybe by accident") && !meanings.contains("a broke blocks of b's build"),
+                    "G12: the broke_build meaning allows for an accident: " + meanings);
+            t(p.contains("never saying it was on purpose") && p.contains("friends-messing-around"), "G12: the hard line: never on purpose, the usual voice");
+        }
     }
 
     /** paper.language: every prompt names the spelling, and the plugin's own dates follow it. */
@@ -205,6 +357,12 @@ public final class EditionUnitTest {
         t(Py.dayLabel(d, true).equals("Sat 14 Nov 2026"), "UK label " + Py.dayLabel(d, true));
         t(Py.monthDay(LocalDate.of(2026, 1, 5), false).equals("Jan 5, 2026") && Py.monthDay(LocalDate.of(2026, 1, 5), true).equals("5 Jan 2026"), "page footer dates");
         t(WordGate.FLOOR_FAMILY.containsAll(List.of("mum", "mums")), "mum is a family word too");
+    }
+
+    static Settings watching(Settings s, String animal) {
+        Settings.Paper p = s.paper();
+        return new Settings(new Settings.Paper(p.name(), p.serverName(), p.tagline(), p.theme(), p.readers(), p.goodAward(), p.badAward(), animal, p.language()),
+                s.tone(), s.owner(), s.privacy(), s.schedule(), s.writer(), s.web(), s.features(), s.alerts(), s.construction());
     }
 
     static Settings british(Settings s) {
@@ -629,6 +787,16 @@ public final class EditionUnitTest {
         String sp = StylePrompt.build(other);
         t(!sp.contains("Chicken") && !sp.contains("chicken\"") && !sp.contains("egg-cellent") && !sp.contains("coop"), "no chicken theme for a sheep paper");
         t(sp.contains("\"Sheep Watch\"") && sp.contains("happened to sheep today"), "sheep watch column");
+        // one plural for award reasons and the watch animal, by the last word; wide suffix rules would break future names
+        for (String[] pl : new String[][]{{"wolf", "wolves"}, {"fox", "foxes"}, {"sheep", "sheep"}, {"frostbite", "frostbites"}, {"drowned", "drowned"},
+                {"parched", "parched"}, {"bogged", "bogged"}, {"enderman", "endermen"}, {"shaman", "shamans"}, {"reef", "reefs"}, {"silverfish", "silverfish"},
+                {"pufferfish", "pufferfish"}, {"tropical fish", "tropical fish"}, {"glow squid", "glow squid"}, {"zombie nautilus", "zombie nautiluses"},
+                {"allay", "allays"}, {"fairy", "fairies"}, {"witch", "witches"}})
+            t(StylePrompt.plural(pl[0]).equals(pl[1]), "plural of " + pl[0] + ": " + StylePrompt.plural(pl[0]));
+        for (String[] w : new String[][]{{"enderman", "endermen killed", "Wanted by the Endermen"}, {"drowned", "drowned killed", "Wanted by the Drowned"}}) {
+            String[] row = Pages.cardStats(watching(other, w[0])).getLast();
+            t(row[1].equals(w[1]) && row[2].equals(w[2]), "watch animal " + w[0] + ": " + String.join(" / ", row));
+        }
         t(!sp.contains("owns and runs") && !sp.contains("Desk"), "no owner desk without an owner");
         t(sp.contains("- Never mention: anyone's real name."), "never-mention list");
         t(sp.startsWith("You write \"The Daily Block\", the morning newspaper of our Minecraft server. Readers: friends aged 15+."), "generic first line");
@@ -691,6 +859,32 @@ public final class EditionUnitTest {
         finally { java.util.Locale.setDefault(was); }
         t(Pages.archiveLabel("2026-11-15", false).equals("Sun Nov 15, 2026") && Pages.archiveLabel("2026-11-15", true).equals("Sun 15 Nov 2026")
                 && Pages.archiveLabel("notes", false).equals("notes"), "archive labels");
+        // a two-word watch animal: the stats key finds the kills; the words show with spaces, plural and capitals
+        Settings cg = watching(sn, io.github.eastmadc.masthead.config.SettingsLoader.load(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                new java.io.StringReader("paper:\n  watch-animal: copper golem\n")), m -> { }, null).paper().watchAnimal());
+        StatsReader.Row golems = new StatsReader.Row();
+        golems.v.put("play_min", 600);
+        golems.killed.put("copper_golem", 40L);
+        String[] wanted = Pages.cardStats(cg).getLast();
+        double gk = Pages.cardRows(cg, Map.of(sn.owner().name(), golems)).get(0).get("chickens");
+        t(gk == 40 && wanted[1].equals("copper golems killed") && wanted[2].equals("Wanted by the Copper Golems"), "copper golem card: " + gk + ", " + String.join(" / ", wanted));
+        String gf = Pages.owner(cg, Map.of(sn.owner().name(), golems), upd);
+        t(gf.contains("<tr><th>Danger to copper golems</th><td class=\"red\"><b>EXTREME</b> (40 and counting)") && gf.contains("Someone check on the copper golems."),
+                "copper golem owner page: " + gf);
+        t(StylePrompt.watchTitle(cg).equals("Copper Golem Watch"), "copper golem column: " + StylePrompt.watchTitle(cg));
+        // rode_horse covers any tamed ride (a nautilus too), in both voices
+        for (String pr : List.of(StylePrompt.build(sn), ClassicPrompt.build(sn))) {
+            String mean = pr.substring(pr.indexOf("BLOTTER MEANINGS"));
+            t(mean.contains("rode_horse: a rode b's tamed animal") && !mean.contains("b's horse"), "rode_horse meaning: " + Py.head(mean, 600));
+        }
+        // the maps line covers the two new top lists, in both voices (classic since haiku read killed_by_mob as drowning); "first ever" lines stay as they were
+        String np = StylePrompt.build(sn), cp = ClassicPrompt.build(sn), maps = "- \"killed\", \"killed_by_mob\" (the mobs that killed them), \"mined\", \"used\", \"crafted\", "
+                + "\"broken\" (tools and armor worn out) and \"other_stats\" are top lists: a missing item or number is unknown, not zero.\n";
+        t(np.contains(maps) && cp.contains(maps), "maps line names killed_by_mob and other_stats, in both voices");
+        t(np.contains("- Don't add details the data doesn't state (like \"solo\", \"first ever\", \"in one day\", \"in one session\", \"in a single sitting\", \"in one go\", "
+                + "who went first, or a count of feuds/incidents you didn't get from the data).\n")
+                && cp.contains("- Don't add details the data doesn't state (like \"solo\", \"first ever\", \"in one day\", \"in one session\", who went first, "
+                + "or a count of feuds/incidents you didn't get from the data).\n"), "first ever lines unchanged");
         // back issues: date + that day's first h2, escaped and capped; no h2 = date only
         String back = Pages.index(sn, hidFacts, "", List.of(Map.entry("2026-11-15", "<p>x</p><h2>Cats &amp; <b>Dogs</b> &lt;i&gt;</h2><h2>second</h2>"),
                 Map.entry("2026-11-14", "<p>no headline</p>"), Map.entry("2026-11-13", "<h2>" + "A".repeat(100) + "</h2>")), upd, true);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Download the jars Masthead compiles against into lib/compile/ (and the extra runtime jars the
-# AnthropicWriter mock-server test needs into lib/test/).
+# Download the jars Masthead compiles against into lib/compile/, the extra runtime jars the
+# AnthropicWriter mock-server test needs into lib/test/, and the newest server's API into lib/link/.
 #
 # Every jar is checked twice:
 #   1. against the SHA-1 the repository publishes next to it (<jar>.sha1), and
@@ -62,6 +62,19 @@ test    CENTRAL com.squareup.okhttp3          okhttp                           4
 test    CENTRAL com.squareup.okio             okio-jvm                         3.6.0    3.6.0    67543f0736fc422ae927ed0e504b98bc5e269fda0d3500579337cb713da28412
 test    CENTRAL io.opentelemetry              opentelemetry-api                1.62.0   1.62.0   d58143928c049233653e6bf1282ff8a767ebdd5e6a82b3f336158c30e40b431d
 test    CENTRAL io.opentelemetry              opentelemetry-context            1.62.0   1.62.0   8ec86c3609222b9b6307bf40154c1f1c288d1f18ada0155409e7797adbdbe517
+# link: the newest server's paper-api and the Adventure jars in its libraries/ (Paper 26.4-53). build.sh test checks the
+# plugin links and compiles against them. Bump them together when Masthead adopts a new Minecraft version.
+link    PAPER   io.papermc.paper              paper-api                        26.4.build.53-alpha 26.4.build.53-alpha 85d95dd144eff07d84bef79cde77407c00e993ef375204d438746a86e2e11c0c
+link    PAPER   net.kyori                     adventure-api                    5.2.0    5.2.0    7e52fe7190be3e87b3b3f71712cfa12315fcd27109f302a7b440c12f01fae827
+link    PAPER   net.kyori                     adventure-key                    5.2.0    5.2.0    0184d173200e2eef8fbc791f622d1d58fd459f8930c616b5a4fe79e83eda6c55
+link    PAPER   net.kyori                     adventure-text-minimessage       5.2.0    5.2.0    e1871aba1511dbe49cff211c10f85682886014161e5d629318aa69583c31a2c0
+link    PAPER   net.kyori                     adventure-text-serializer-commons 5.2.0   5.2.0    64b3e45d93aa57f4da9b257d16c8f2172612d9e3312b061f4892fd426922d2c3
+link    PAPER   net.kyori                     adventure-text-serializer-gson   5.2.0    5.2.0    5b2ad1c8a65e7fa0811279b51a45d5fc574b6a6354097b545e4fdb5b68aaed73
+link    PAPER   net.kyori                     adventure-text-serializer-json   5.2.0    5.2.0    adb5410006175b9aa6343bfadd0bd11c4a6955ee2abc1a58abe2a3fa6cbd9ab5
+link    PAPER   net.kyori                     adventure-text-serializer-legacy 5.2.0    5.2.0    1231a0de417de66c59e2f2a3892ecca6b8d48621df6f1d9a2f81b01f57e328b7
+link    PAPER   net.kyori                     adventure-text-serializer-plain  5.2.0    5.2.0    f6424cc038a631b79cc4b74b6b353d5d007c99b38f9be482e0c2448a00eecd21
+link    PAPER   net.kyori                     adventure-text-logger-slf4j      5.2.0    5.2.0    ae79b7f3846c5d973b37c7eec03190bd44e182918d1346e7705c5991a1b5dfb3
+link    PAPER   net.kyori                     option                           1.1.0    1.1.0    97b69b4b17dfe02217c9131ad342564cbc9aebd04c75eb689639b5f78fd4b11c
 EOF
 )
 
@@ -74,11 +87,13 @@ fetch() {  # url out
 }
 
 fail=0
+keep=" "
 while read -r dest repo group artifact version fver pin; do
   [[ -z "$dest" || "$dest" == \#* ]] && continue
   case "$repo" in CENTRAL) base="$CENTRAL" ;; PAPER) base="$PAPER" ;; *) die "bad repo $repo" ;; esac
   dir="$ROOT/lib/$dest"; mkdir -p "$dir"
   name="$artifact-$fver.jar"
+  keep+="$dest/$name "
   out="$dir/$name"
   url="$base/${group//.//}/$artifact/$version/$name"
   if [[ ! -f "$out" ]]; then
@@ -100,5 +115,10 @@ while read -r dest repo group artifact version fver pin; do
   fi
 done <<< "$LIBS"
 
+# a jar no line names is an old version: build.sh puts every jar in these folders on the classpath, and the old one can win
+for f in "$ROOT"/lib/{compile,test,link}/*.jar; do
+  if [[ -f "$f" && "$keep" != *" ${f#"$ROOT"/lib/} "* ]]; then rm -f "$f"; echo "fetch-libs: removed ${f#"$ROOT"/} (no line names it)"; fi
+done
+
 (( fail )) && exit 1
-echo "fetch-libs: all jars present and verified ($ROOT/lib/compile, $ROOT/lib/test)"
+echo "fetch-libs: all jars present and verified ($ROOT/lib/compile, $ROOT/lib/test, $ROOT/lib/link)"

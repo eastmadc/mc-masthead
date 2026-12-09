@@ -2,20 +2,24 @@ package io.github.eastmadc.masthead.collect;
 
 import io.papermc.paper.advancement.AdvancementDisplay;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import io.github.eastmadc.masthead.facts.FactsBuilder;
+import io.github.eastmadc.masthead.pipeline.GameNotes;
 import io.github.eastmadc.masthead.pipeline.Housekeeping;
 
 import java.io.File;
@@ -26,9 +30,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Records what the paper reports, in the plugin's own files (no server-log parsing):
@@ -49,6 +56,7 @@ public final class Recorder implements Listener {
     private final List<String[]> pending = new ArrayList<>();   // {dir, line}
     private final List<List<String[]>> inflight = new ArrayList<>();   // batches handed to a background write; under its own lock
     private final Map<String, LocalDate> ipSeen = new LinkedHashMap<>();   // "address name" -> last seen; main thread
+    private final Set<UUID> hunted = new HashSet<>();   // players a mob was targeting at their lethal hit; main thread
     private boolean ipDirty;
 
     public Recorder(Plugin plugin, boolean readership) {
@@ -75,17 +83,44 @@ public final class Recorder implements Listener {
         }
     }
 
+    /**
+     * E1: at a lethal hit, is a mob after the player? Read here because getTarget() is already null for a dead player when
+     * PlayerDeathEvent fires. The whole body is guarded, so a changed API costs one status line, not a log line per hit.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent ev) {
+        try {
+            if (!(ev.getEntity() instanceof Player p)) return;
+            if ((float) ev.getFinalDamage() < (float) p.getHealth()) return;   // the game applies it as a float: 3.9999999 kills at 4.0
+            boolean found = false;
+            for (Mob m : p.getWorld().getEntitiesByClass(Mob.class)) {   // no radius: follow range can reach 2048
+                LivingEntity t = m.getTarget();
+                if (t != null && t.getUniqueId().equals(p.getUniqueId())) { found = true; break; }
+            }
+            if (found) hunted.add(p.getUniqueId());
+            else hunted.remove(p.getUniqueId());
+        } catch (RuntimeException | LinkageError x) {
+            if (ev.getEntity() instanceof Player p) hunted.add(p.getUniqueId());   // the safe side: no goofy death
+            GameNotes.broken("goofy-death scoring", x);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent e) {
+        boolean wasHunted = hunted.remove(e.getEntity().getUniqueId());   // first, so a death with no message clears it too
         Component msg = e.deathMessage();
         if (msg == null) return;                              // death messages turned off: nothing to report
         // Name tags and renamed weapons are player-typed text: stored as the plain type ("Zombie", "[Trident]").
         String text = PLAIN.serialize(DeathText.scrub(msg));
         text = DeathText.replaceTyped(text, e.getEntity().getName(), typedNames(e));
         Player killer = e.getEntity().getKiller();
+        // dk "": another plugin's text, never a goofy death
+        String dk = msg instanceof TranslatableComponent t && t.key().startsWith("death.") ? t.key() : "";
+        boolean self = killer != null && killer.getUniqueId().equals(e.getEntity().getUniqueId());
         // "v":2 = written by a recorder that cleans names (older lines get a stricter check when the paper reads them)
         add("events", "{\"t\":" + now() + ",\"k\":\"death\",\"p\":" + q(e.getEntity().getName()) + ",\"msg\":" + q(cap(text, 300))
-                + ",\"killer\":" + q(killer != null && killer != e.getEntity() ? killer.getName() : "") + ",\"v\":2}");
+                + ",\"killer\":" + q(killer != null && killer != e.getEntity() ? killer.getName() : "") + ",\"dk\":" + q(cap(dk, 300))
+                + (self ? ",\"self\":true" : "") + (wasHunted ? ",\"hunted\":true" : "") + ",\"v\":2}");
     }
 
     /** {typed name, type} for the mob that caused the death (if it has a name tag) and the weapon it held (if renamed). */
@@ -111,8 +146,9 @@ public final class Recorder implements Listener {
         AdvancementDisplay d = e.getAdvancement().getDisplay();
         if (d == null || !d.doesAnnounceToChat()) return;     // recipes and hidden ones
         String kind = switch (d.frame()) { case CHALLENGE -> "challenge"; case GOAL -> "goal"; default -> "task"; };
-        add("events", "{\"t\":" + now() + ",\"k\":\"adv\",\"p\":" + q(e.getPlayer().getName()) + ",\"title\":" + q(cap(PLAIN.serialize(d.title()).replace("]", "").strip(), 60))
-                + ",\"frame\":\"" + kind + "\"}");
+        String id = e.getAdvancement().getKey().toString();
+        add("events", "{\"t\":" + now() + ",\"k\":\"adv\",\"p\":" + q(e.getPlayer().getName()) + ",\"title\":"
+                + q(cap(DeathText.title(d.title(), id, PLAIN::serialize).replace("]", "").strip(), 60)) + ",\"frame\":\"" + kind + "\",\"id\":" + q(id) + "}");
     }
 
     // ------------------------------------------------------------ health

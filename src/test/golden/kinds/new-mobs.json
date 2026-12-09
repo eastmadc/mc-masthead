@@ -1,0 +1,14 @@
+[
+  {"id": "A", "net_blocks": 1540, "height_blocks": 34, "footprint_blocks": [24, 24], "occupied_4x4_columns": 36, "dimension": "overworld", "builders": 1,
+   "building_days": 2, "pct_placed_blocks_in_slime_chunks": 0, "blocks_placed_over_air_or_fluid": 880, "water_buckets_poured": 8,
+   "materials_net": {"cobblestone": 820, "cobblestone_slab": 310, "oak_trapdoor": 160, "glass": 96, "ladder": 40, "torch": 30, "hopper": 24, "chest": 4},
+   "mobs_died_here_7d": {"frostbite": 200}},
+  {"id": "B", "net_blocks": 1320, "height_blocks": 30, "footprint_blocks": [20, 20], "occupied_4x4_columns": 25, "dimension": "overworld", "builders": 2,
+   "building_days": 3, "pct_placed_blocks_in_slime_chunks": 0, "blocks_placed_over_air_or_fluid": 760, "water_buckets_poured": 6,
+   "materials_net": {"sandstone": 700, "sandstone_slab": 280, "spruce_trapdoor": 150, "glass": 90, "ladder": 36, "hopper": 20, "chest": 4},
+   "mobs_died_here_7d": {"parched": 200}},
+  {"id": "C", "net_blocks": 1610, "height_blocks": 28, "footprint_blocks": [24, 20], "occupied_4x4_columns": 30, "dimension": "overworld", "builders": 1,
+   "building_days": 4, "pct_placed_blocks_in_slime_chunks": 0, "blocks_placed_over_air_or_fluid": 900, "water_buckets_poured": 10,
+   "materials_net": {"cobblestone": 900, "stone_brick_slab": 320, "oak_trapdoor": 170, "glass": 100, "ladder": 40, "torch": 40, "hopper": 28, "chest": 12},
+   "mobs_died_here_7d": {"zombie": 200, "frostbite": 150}}
+]

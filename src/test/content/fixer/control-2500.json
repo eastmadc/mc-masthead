@@ -1,0 +1,21 @@
+{
+  "stats": {
+    "minecraft:killed": {
+      "minecraft:zombie_pigman": 30
+    },
+    "minecraft:killed_by": {
+      "minecraft:zombie_pigman": 2
+    },
+    "minecraft:custom": {
+      "minecraft:play_one_minute": 5000
+    },
+    "minecraft:mined": {
+      "minecraft:grass_path": 11
+    },
+    "minecraft:used": {
+      "minecraft:grass_path": 12,
+      "minecraft:zombie_pigman_spawn_egg": 13
+    }
+  },
+  "DataVersion": 2500
+}

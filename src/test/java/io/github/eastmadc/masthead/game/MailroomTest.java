@@ -108,6 +108,7 @@ public final class MailroomTest {
                     "[read it] only with a web address ('" + url + "'): " + clicks(got));
         }
         statsLink();
+        statsReaders();
         // notified.txt names the player behind a printed tip: private from the moment it is written
         Path toldFile = newsroom.data.resolve("notified.txt");
         check(Files.readString(toldFile).contains("Tipster_7 tip"), "notified.txt written: " + Files.readString(toldFile));
@@ -216,6 +217,45 @@ public final class MailroomTest {
             check(told.equals(List.of("The mail carrier just left. Try again in a minute.")), "cooldown: told before the form opens: " + told);
         }
         System.out.println("MailroomTest PASS (" + checks + " checks)");
+    }
+
+    /** /stats offline reads through the facts' reader (A4); online eggs count every egg, one at a time (A9). */
+    static void statsReaders() throws Exception {
+        var file = InGame.class.getDeclaredMethod("fileStats", java.nio.file.Path.class, String.class, UUID.class);
+        file.setAccessible(true);
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("stats-offline");
+        UUID id = new UUID(0, 10);
+        String[] files = {"{\"minecraft:total_world_time\":144000}", "{\"minecraft:play_one_minute\":144000}"};
+        for (String c : files) {
+            java.nio.file.Files.writeString(dir.resolve(id + ".json"), "{\"stats\":{\"minecraft:custom\":" + c + "}}");
+            InGame.Stats s = (InGame.Stats) file.invoke(null, dir, "fellow_kai", id);
+            check(Math.abs(s.playH() - 2) < 1e-9, "offline /stats: " + c + " shows 2 hours: " + s.playH());
+        }
+        java.nio.file.Files.writeString(dir.resolve(id + ".json"), "{\"stats\":{\"minecraft:used\":{\"minecraft:blue_egg\":5,\"minecraft:egg\":1}}}");
+        check(((InGame.Stats) file.invoke(null, dir, "fellow_kai", id)).eggs() == 6, "offline /stats: blue and white eggs: 6");
+        // every field from the facts' reader: diamonds from deepslate ore alone, distances in km
+        java.nio.file.Files.writeString(dir.resolve(id + ".json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":72000,\"minecraft:deaths\":13,"
+                + "\"minecraft:mob_kills\":14,\"minecraft:player_kills\":15,\"minecraft:jump\":7,\"minecraft:walk_one_cm\":100000,\"minecraft:sprint_one_cm\":50000,"
+                + "\"minecraft:horse_one_cm\":200000,\"minecraft:boat_one_cm\":300000,\"minecraft:aviate_one_cm\":400000,\"minecraft:traded_with_villager\":8,"
+                + "\"minecraft:animals_bred\":9,\"minecraft:fish_caught\":11,\"minecraft:eat_cake_slice\":12},"
+                + "\"minecraft:mined\":{\"minecraft:deepslate_diamond_ore\":40,\"minecraft:ancient_debris\":5},\"minecraft:used\":{\"minecraft:egg\":2},"
+                + "\"minecraft:killed\":{\"minecraft:zombie\":3}}}");
+        InGame.Stats got = (InGame.Stats) file.invoke(null, dir, "fellow_kai", id),
+                want = new InGame.Stats("fellow_kai", false, got.playH(), 13, 14, 15, 45, 40, 5, 7, 1.5, 2, 3, 4, 8, 9, 11, 2, 12, java.util.Map.of("zombie", 3L));
+        check(Math.abs(got.playH() - 1) < 1e-9 && got.equals(want), "offline /stats: every field as the cards read it: " + got);
+        int[] calls = {0};
+        java.util.function.Function<Boolean, org.bukkit.entity.Player> player = throwFirst -> (org.bukkit.entity.Player) java.lang.reflect.Proxy.newProxyInstance(
+                MailroomTest.class.getClassLoader(), new Class<?>[]{org.bukkit.entity.Player.class}, (proxy, method, values) -> {
+                    if (!method.getName().equals("getStatistic")) return null;
+                    if (throwFirst && calls[0]++ == 0) throw new IllegalArgumentException("not an item on this server");
+                    if (throwFirst) return 5;
+                    return values[1] == org.bukkit.Material.BLUE_EGG ? 5 : values[1] == org.bukkit.Material.EGG ? 1 : 0;
+                });
+        check(InGame.liveEggs(player.apply(false)) == 6, "online /stats: BLUE_EGG 5 and EGG 1 give 6: " + InGame.liveEggs(player.apply(false)));
+        check(InGame.liveEggs(player.apply(true)) == 10, "online /stats: one egg that throws zeroes no other: " + InGame.liveEggs(player.apply(true)));
+        // Purpur 26.3's MapRenderer has an abstract isExplorerMap(); without it the QR renderer does not compile there
+        check(Boolean.FALSE.equals(InGame.QrRenderer.class.getMethod("isExplorerMap").invoke(new InGame.QrRenderer(new boolean[128 * 128]))),
+                "the QR map renderer answers isExplorerMap() with false");
     }
 
     /** /stats: the Player Cards link is only there when the paper has a web address. */

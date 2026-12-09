@@ -1,11 +1,15 @@
 package io.github.eastmadc.masthead.construction;
 
 import io.github.eastmadc.masthead.config.Settings;
+import io.github.eastmadc.masthead.content.Fixtures;
 import io.github.eastmadc.masthead.edition.ConstructionWords;
+import io.github.eastmadc.masthead.pipeline.GameNotes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -19,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -42,31 +47,76 @@ public final class ConstructionTest {
             "repeater", "piston", "observer", "hopper", "rail", "prismarine", "netherrack", "nether_bricks", "obsidian", "diamond_block",
             "slime_block", "melon", "melon_stem", "attached_melon_stem", "poplar_planks", "oak_fence", "hay_block", "snow_block", "carved_pumpkin",
             "iron_block", "tnt", "sugar_cane", "oak_sapling", "grass_block", "jungle_planks", "sea_pickle", "small_amethyst_bud", "red_mushroom",
-            "bamboo", "bamboo_sapling", "comparator", "redstone_wire", "dispenser", "composter", "white_concrete", "cherry_planks", "end_stone_bricks");
+            "bamboo", "bamboo_sapling", "comparator", "redstone_wire", "dispenser", "composter", "white_concrete", "cherry_planks", "end_stone_bricks",
+            "straw_bed", "rime_crystal", "icicle", "brittle_ice", "ice_crystal", "packed_ice", "sulfur", "cinnabar", "potent_sulfur");
 
-    static Set<String> tags(String k) {
-        Set<String> t = new HashSet<>();
-        if (k.endsWith("_door")) t.add("doors");
-        if (k.endsWith("_bed")) t.add("beds");
-        if (k.endsWith("_stairs")) t.add("stairs");
-        if (k.endsWith("_slab")) t.add("slabs");
-        if (k.endsWith("_fence")) t.add("fences");
-        if (k.endsWith("_log")) t.add("logs");
-        if (k.endsWith("_sapling")) t.add("saplings");
-        if (Set.of("wheat", "melon_stem", "pumpkin_stem").contains(k)) t.add("crops");
-        if (Set.of("stone", "deepslate", "andesite").contains(k)) t.add("base_stone_overworld");
-        if (k.equals("netherrack")) t.add("base_stone_nether");
-        if (Set.of("grass_block", "dirt").contains(k)) t.add("dirt");
-        if (k.equals("rail")) t.add("rails");
-        return t;
+    /** A fixture's ids under key, without "minecraft:". */
+    static Set<String> ids(JsonObject f, String key) {
+        Set<String> out = new HashSet<>();
+        for (JsonElement e : f.getAsJsonArray(key)) out.add(e.getAsString().substring(10));
+        return out;
     }
+
+    /** Each block's hits among the tags KeyRules reads, as Materials.build looks them up on a server. */
+    static Map<String, Set<String>> hits(JsonObject f) {
+        Map<String, Set<String>> out = new HashMap<>();
+        JsonObject bt = f.getAsJsonObject("block_tags");
+        for (String t : KeyRules.TAGS) if (bt.get(t) instanceof JsonArray a) for (JsonElement e : a) out.computeIfAbsent(e.getAsString().substring(10), x -> new HashSet<>()).add(t);
+        return out;
+    }
+
+    /** A fixture's blocks through the plugin's own loop (Materials.infos), with bedShape in place of the server's shape read. */
+    static Map<String, Set<String>> names(JsonObject f, Predicate<String> bedShape) {
+        Map<String, Set<String>> h = hits(f);
+        List<String> blocks = new ArrayList<>();
+        for (JsonElement e : f.getAsJsonArray("block")) blocks.add(e.getAsString().substring(10));
+        return Materials.infos(blocks, k -> h.getOrDefault(k, Set.of()), bedShape, Materials.known());
+    }
+
+    static Map<String, Set<String>> names(JsonObject f) { return names(f, ids(f, "bed_shaped")::contains); }
+
+    static Map<String, Integer> info(Map<String, Set<String>> names) {
+        Map<String, Integer> out = new HashMap<>();
+        names.forEach((k, n) -> out.put(k, KeyRules.info(k, n)));
+        return out;
+    }
+
+    /** A copy of fixture f with block taken out of the given tags (as a datapack that shortens them would). */
+    static JsonObject without(JsonObject f, String block, String... tags) {
+        JsonObject c = f.deepCopy();
+        for (String t : tags) if (c.getAsJsonObject("block_tags").get(t) instanceof JsonArray a) a.remove(new JsonPrimitive("minecraft:" + block));
+        return c;
+    }
+
+    static boolean has(Map<String, Set<String>> names, String k, int flag) { return (KeyRules.info(k, names.get(k)) & flag) != 0; }
 
     static final Map<String, Integer> KEY_INFO = new HashMap<>();
     static final Map<String, Integer> ORD = new HashMap<>();
     static final String[] BY_ORD = KEYS.toArray(new String[0]);
     static {
-        for (int i = 0; i < KEYS.size(); i++) { KEY_INFO.put(KEYS.get(i), KeyRules.info(KEYS.get(i), tags(KEYS.get(i)))); ORD.put(KEYS.get(i), i); }
+        for (int i = 0; i < KEYS.size(); i++) ORD.put(KEYS.get(i), i);
+        use(Fixtures.newest());
     }
+
+    /** KEY_INFO as a server of fixture f gives it; a test key f lacks is left out. Tests that loop over fixtures put newest() back. */
+    static void use(JsonObject f) {
+        Map<String, Set<String>> n = names(f);
+        KEY_INFO.clear();
+        for (String k : KEYS) if (n.containsKey(k)) KEY_INFO.put(k, KeyRules.info(k, n.get(k)));
+    }
+
+    /** A fixture's stored mob groups (Capture's Mobs.read), as Mobs.fromServer gives them on that server. */
+    static Map<String, Set<String>> groups(JsonObject f) {
+        Map<String, Set<String>> out = new HashMap<>();
+        for (Map.Entry<String, JsonElement> e : f.getAsJsonObject("mobs").entrySet()) {
+            Set<String> g = new HashSet<>();
+            for (JsonElement x : e.getValue().getAsJsonArray()) g.add(x.getAsString());
+            out.put(e.getKey(), g);
+        }
+        return out;
+    }
+
+    static String ver(JsonObject f) { return f.getAsJsonObject("sources").getAsJsonObject("server").get("version").getAsString(); }
 
     /** A synthetic server: build through the real recorder path, fold, project. */
     static final class Sc {
@@ -159,7 +209,7 @@ public final class ConstructionTest {
             for (String l : raw.toString().split("\n")) { RawLine.Line p = RawLine.parse(l); if (p != null) lines.add(p); }
             List<RawLine.Request> rq = new ArrayList<>();
             for (String r : reqs) rq.add(RawLine.parseRequest(r));
-            Fold.Cfg cfg = new Fold.Cfg(c, hidden, day, KEY_INFO, seeds, ai);
+            Fold.Cfg cfg = new Fold.Cfg(c, hidden, day, KEY_INFO, seeds, ai, Map.of());
             fr = Fold.run(idx, prefs, lines, rq, cfg);
             surveyNotes.clear();
             res = Projector.project(idx, prefs, fr, cfg, day.getDayOfWeek() == java.time.DayOfWeek.SUNDAY, c.print(), survey,
@@ -204,8 +254,10 @@ public final class ConstructionTest {
         s.flush();
     }
 
+    static void house(Sc s, String n, int x, int y, int z) { house(s, n, x, y, z, "red_bed"); }
+
     /** An 11x9 plank house with glass, a door, a bed, a crafting table and a stair roof edge. */
-    static void house(Sc s, String n, int x, int y, int z) {
+    static void house(Sc s, String n, int x, int y, int z, String bed) {
         for (int dx = 0; dx < 11; dx++) for (int dz = 0; dz < 9; dz++) {
             s.place(n, "oak_planks", x + dx, y, z + dz);
             boolean edge = dx == 0 || dx == 10 || dz == 0 || dz == 8;
@@ -213,7 +265,7 @@ public final class ConstructionTest {
             s.place(n, edge ? "spruce_stairs" : "oak_planks", x + dx, y + 4, z + dz);
         }
         s.place(n, "oak_door", x + 5, y + 1, z);
-        s.place(n, "red_bed", x + 3, y + 1, z + 3);
+        s.place(n, bed, x + 3, y + 1, z + 3);
         s.place(n, "crafting_table", x + 6, y + 1, z + 4);
         s.flush();
     }
@@ -231,6 +283,12 @@ public final class ConstructionTest {
         round3();
         reviewRound1();
         slimeFarms();
+        bedShapes();
+        startLines();
+        plants();
+        sulfurCaves();
+        anchors();
+        unknownBlocks();
         System.out.println("ConstructionTest: " + ok + " checks passed");
     }
 
@@ -623,6 +681,7 @@ public final class ConstructionTest {
         s.fold();
         t(s.blotter().size() == 0 && s.alerts().size() == 1 && s.alerts().get(0).startsWith("Building check: Alex_Miner broke about 150 blocks of a build Steve_Builder made. Alex_Miner is not listed as a builder there")
                 && !s.alerts().get(0).contains("have a word"), "D-02/D-11: big damage goes to the owner only: " + s.alerts());
+        t(s.alerts().get(0).contains("could be an accident, teamwork or griefing"), "G12: the owner alert allows for an accident: " + s.alerts());
         t(s.awards().size() == 0, "T-AWD: damage is never an award reason");
 
         // D-04 creeper: an incident, never an award; D-05 own TNT on a solo build: self, the bad award
@@ -695,6 +754,7 @@ public final class ConstructionTest {
         t(s.alerts().size() == 1 && s.alerts().get(0).equals("Building check: about 200 blocks of a build (Permit #1, builders Alex_Miner, Steve_Builder) were burned, with no player on record. It was not printed.")
                 && !s.res.alerts().has("where"), "D-16b: a big fire alert says burned, the permit and both builders; a secret build has no spot: " + s.res.alerts());
         for (String c : List.of("fire", "tnt", "wither", "explosion")) t(!Fold.lossWords(c).startsWith("lost ("), "D-16b: every recorder cause has words: " + c);
+        t(Fold.lossWords("explosion").equals("blown up by an explosion"), "G7: an explosion names no cause it cannot know: " + Fold.lossWords("explosion"));
         // D-16c: a build whose builders were all forgotten reads "no builders listed", not "builders )"
         SiteIndex.Site left = s.idx.sites.firstEntry().getValue();
         left.players.clear();
@@ -860,14 +920,18 @@ public final class ConstructionTest {
         s.fold();
         t(s.entries().size() == 1, "LP-3: unsecret before it grows takes the secret back");
 
-        // EC-7: grass dug and planks laid in the same minute (a sunken floor) is still a build
-        s = new Sc().notice(STEVE);
-        for (int dx = 0; dx < 12; dx++) for (int dz = 0; dz < 12; dz++) { s.brk(STEVE, "grass_block", X + dx, Y, Z + dz); s.place(STEVE, "oak_planks", X + dx, Y, Z + dz); }
-        s.fold();
-        t(s.idx.sites.size() == 1 && s.idx.sites.firstEntry().getValue().net == 144, "EC-7: same-minute floor counted: " + s.idx.sites.size());
-        s.brk(STEVE, "grass_block", X + 20, Y, Z);
-        s.fold();
-        t(s.idx.sites.firstEntry().getValue().net == 144, "EC-7: digging untracked ground still changes nothing");
+        // EC-7: grass dug and planks laid in the same minute (a sunken floor) is still a build, on every fixture's tags
+        for (JsonObject f : Fixtures.each()) {
+            use(f);
+            s = new Sc().notice(STEVE);
+            for (int dx = 0; dx < 12; dx++) for (int dz = 0; dz < 12; dz++) { s.brk(STEVE, "grass_block", X + dx, Y, Z + dz); s.place(STEVE, "oak_planks", X + dx, Y, Z + dz); }
+            s.fold();
+            t(s.idx.sites.size() == 1 && s.idx.sites.firstEntry().getValue().net == 144, "EC-7 on " + ver(f) + ": same-minute floor counted: " + s.idx.sites.size());
+            s.brk(STEVE, "grass_block", X + 20, Y, Z);
+            s.fold();
+            t(s.idx.sites.firstEntry().getValue().net == 144, "EC-7 on " + ver(f) + ": digging untracked ground still changes nothing");
+        }
+        use(Fixtures.newest());
 
         // LP-4 / CSF-2 / EC-5 / PO-2: the notice and /news build follow the player's real level
         Settings.Construction priv = new Settings.Construction("Planning & Zoning", true, "private", true, 3, 64, "blotter", 100, 15, 90, List.of(), 20000, List.of(STEVE));
@@ -954,16 +1018,36 @@ public final class ConstructionTest {
         t("private".equals(old.level("u1", out)) && "public".equals(old.level("u1", new Settings.Construction("Planning & Zoning", true, "private", true, 3, 64,
                 "blotter", 100, 15, 30, List.of(), 20000, List.of("Kid")))), "PS3-2: an old file's opted-in public follows the live list");
 
-        // R3C-1: digging natural dirt or grass in the cubes of someone's build is not breaking the build
-        for (String ground : List.of("dirt", "grass_block")) {
-            s = new Sc().notice(STEVE, ALEX);
-            s.box(STEVE, "oak_planks", X, Y, Z, X + 9, Y + 5, Z + 9);
+        // R3C-1: digging natural ground in the cubes of someone's build is not breaking the build, on every fixture's tags where the
+        // block exists (packed_ice: the control from 1.0.3's own list)
+        List<String> natural = List.of("dirt", "grass_block", "icicle", "brittle_ice", "ice_crystal", "sulfur", "cinnabar", "potent_sulfur", "packed_ice");
+        t(ids(Fixtures.newest(), "block").containsAll(natural), "R3C-1: every block is in the newest fixture");
+        for (JsonObject f : Fixtures.each()) {
+            use(f);
+            for (String ground : natural) {
+                if (!KEY_INFO.containsKey(ground)) continue;
+                s = new Sc().notice(STEVE, ALEX);
+                s.box(STEVE, "oak_planks", X, Y, Z, X + 9, Y + 5, Z + 9);
+                s.fold();
+                s.boxBreak(ALEX, ground, X, Y - 1, Z, X + 9, Y - 1, Z + 2, 30);
+                s.fold();
+                t(s.blotter().size() == 0 && s.alerts().isEmpty() && s.res.out().getAsJsonArray("drop_mined_at").size() == 0 && s.idx.sites.firstEntry().getValue().net == 600,
+                        "R3C-1 on " + ver(f) + ": digging " + ground + " under a build: " + s.blotter() + " net " + s.idx.sites.firstEntry().getValue().net);
+            }
+            // GrassProbe (audit B1): a new house laid on grass, with Collector's existing-build signal, is a first home
+            int gi = KEY_INFO.get("grass_block");
+            boolean crafted = KeyRules.cls(gi) == KeyRules.BUILT && (gi & KeyRules.GROUND) == 0;   // Materials.crafted
+            s = new Sc().notice(STEVE);
+            int y = 96;   // grass top at y=95, floor at y=96: a 4-block cube boundary
+            for (int dx = 0; dx < 12; dx++) for (int dz = 0; dz < 12; dz++) {   // the floor, each block clicked onto the grass below
+                MinuteMaps.Acc acc = s.place(STEVE, "oak_planks", X + dx, y, Z + dz);
+                if (crafted) MinuteMaps.against(acc, s.w, X + dx, y, Z + dz, X + dx, y - 1, Z + dz);   // Collector.placeOne
+            }
+            house(s, STEVE, X, y + 1, Z);
             s.fold();
-            s.boxBreak(ALEX, ground, X, Y - 1, Z, X + 9, Y - 1, Z + 2, 30);
-            s.fold();
-            t(s.blotter().size() == 0 && s.alerts().isEmpty() && s.res.out().getAsJsonArray("drop_mined_at").size() == 0
-                    && s.idx.sites.firstEntry().getValue().net == 600, "R3C-1: digging " + ground + " under a build: " + s.blotter() + " net " + s.idx.sites.firstEntry().getValue().net);
+            t(s.entry(0).get("tag").getAsString().equals("new_resident"), "GrassProbe on " + ver(f) + ": a house on grass is a first home: " + s.entry(0));
         }
+        use(Fixtures.newest());
         // cycling dirt in one minute builds nothing; dig-then-floor still counts (EC-7)
         s = new Sc().notice(STEVE);
         s.brk(STEVE, "dirt", X + 1, Y, Z);   // one natural block first, so a per-material total would not catch the cycle
@@ -1268,10 +1352,11 @@ public final class ConstructionTest {
         mats.remove("attached_melon_stem");
         t(a.equals(Families.pick(mats, 360, KEY_INFO)) || a.materials().equals(Families.pick(mats, 340, KEY_INFO).materials()), "F-41: a negative key is clamped");
         // T-FAM: every name the filter allows is plain and has no gate word
+        Map<String, Set<String>> newest = names(Fixtures.newest());
         for (String k : List.of("oak_planks", "dark_oak_stairs", "stone_brick_stairs", "jungle_planks", "red_mushroom_block", "sea_pickle", "small_amethyst_bud",
                 "cherry_planks", "end_stone_bricks", "white_concrete", "glass_pane", "hay_block", "cobblestone", "moss_block", "mangrove_roots", "snow_block",
                 "nether_wart", "cactus", "prismarine_bricks", "bamboo_mosaic", "pale_oak_planks", "polished_andesite_slab", "crimson_planks", "warped_stem")) {
-            String f = Families.family(k, KeyRules.info(k, tags(k)), KEY_INFO::containsKey);
+            String f = Families.family(k, KeyRules.info(k, newest.get(k)), KEY_INFO::containsKey);
             t(f == null || (f.matches("[a-z ]{2,30}") && Families.allowed(f)), "T-FAM: " + k + " -> " + f);
         }
         for (String trap : List.of("jungle_planks", "red_mushroom_block", "sea_pickle", "cherry_planks", "end_stone_bricks", "nether_wart", "moss_block"))
@@ -1422,6 +1507,161 @@ public final class ConstructionTest {
         }
         t(ConstructionWords.promptList().contains("the End (the dimension)"), "words: the End printed with its note");
     }
+    // ------------------------------------------------------------ G3: bed shape, read in the loop the plugin uses
+    static void bedShapes() {
+        int seen = 0;
+        for (JsonObject f : Fixtures.each()) {
+            Map<String, Set<String>> real = names(f);
+            if (!real.containsKey("straw_bed")) continue;
+            seen++;
+            Set<String> tags = hits(f).getOrDefault("straw_bed", Set.of());
+            Map<String, String> known = Materials.known();
+            t(Materials.names("straw_bed", tags, true, known).contains("beds") && KeyRules.twoPart("straw_bed", Materials.names("straw_bed", tags, true, known))
+                    && !KeyRules.twoPart("straw_bed", Materials.names("straw_bed", tags, false, known)), "G3: a bed-shaped straw_bed is two-part, and only then");
+            t(has(real, "straw_bed", KeyRules.BED), "G3: straw_bed is a bed through the fixture's bed shape");
+            // a shape read that cannot link: straw beds lose BED, #beds keeps red_bed's, the part is a version break
+            GameNotes.clear();
+            Map<String, Set<String>> noLink = names(f, k -> { throw new NoSuchMethodError(); });
+            String st = GameNotes.statusLine(null, true, List.of(), "26.4");
+            t(!has(noLink, "straw_bed", KeyRules.BED) && has(noLink, "red_bed", KeyRules.BED), "G3: no shape read: straw_bed no bed, red_bed still one");
+            t(Materials.anchorProblems(info(noLink)).isEmpty(), "G3: no shape read: no anchor fails: " + Materials.anchorProblems(info(noLink)));
+            t(st.contains("does not work on this server version: bed counting.") && !st.contains("hit an error"), "G3: cannot link: status names bed counting: " + st);
+            // one block whose read throws: only that block loses its shape; red_bed is read first, so straw_bed shows the loop went on
+            GameNotes.clear();
+            List<String> order = new ArrayList<>(real.keySet());
+            t(order.indexOf("red_bed") >= 0 && order.indexOf("red_bed") < order.indexOf("straw_bed"), "G3: red_bed is read before straw_bed");
+            Set<String> shaped = ids(f, "bed_shaped");
+            Map<String, Set<String>> one = names(f, k -> { if (k.equals("red_bed")) throw new IllegalArgumentException(); return shaped.contains(k); });
+            st = GameNotes.statusLine(null, true, List.of(), "26.4");
+            t(has(one, "straw_bed", KeyRules.BED) && has(one, "red_bed", KeyRules.BED), "G3: one block throws: the rest are still read");
+            t(st.contains("hit an error since the last start: bed counting.") && !st.contains("does not work"), "G3: one block throws: an error, not a break: " + st);
+            GameNotes.clear();
+        }
+        t(seen > 0, "G3: a fixture has straw_bed");
+        // a house whose only bed is a straw bed is a first home (newest() has straw_bed)
+        Sc s = new Sc().notice(STEVE);
+        house(s, STEVE, X, Y, Z, "straw_bed");
+        s.fold();
+        t(s.entry(0).get("tag").getAsString().equals("new_resident") && s.awards().toString().contains("first home"), "G3: a straw-bed house is a first home: " + s.entry(0));
+    }
+
+    /** D0: the start line each fixture's server logs, from its stored groups and bed shapes; the 1.21.8 and 26.4 boots compare it. */
+    static void startLines() throws Exception {
+        for (JsonObject f : Fixtures.each()) {
+            Map<String, Set<String>> g = groups(f);
+            String line = Materials.startLine(g, Materials.mobAdds(g), ids(f, "bed_shaped").size());
+            Files.createDirectories(Path.of("build"));
+            Files.writeString(Path.of("build", "expected-start-" + ver(f) + ".txt"), line + "\n");
+            if (ver(f).equals("26.4"))
+                t(line.equals("construction: 91 mobs, 42 monsters; mob farm adds: zombie_farm 2, skeleton_farm 2, raid_farm 1; 17 bed-shaped blocks"), "D0: the 26.4 start line: " + line);
+        }
+    }
+
+    static void sulfurCaves() {
+        // G13: the sulfur-cave blocks are natural ground through their known-blocks lines: still built (placing counts), never blamed
+        List<String> cave = List.of("sulfur", "cinnabar", "potent_sulfur");
+        t(ids(Fixtures.newest(), "block").containsAll(cave), "G13: every sulfur-cave block is in the newest fixture");
+        for (JsonObject f : Fixtures.each()) {
+            Map<String, Set<String>> n = names(f);
+            for (String k : cave) {
+                if (!n.containsKey(k)) continue;
+                int i = KeyRules.info(k, n.get(k));
+                boolean crafted = KeyRules.cls(i) == KeyRules.BUILT && (i & KeyRules.GROUND) == 0;   // Materials.crafted
+                t(KeyRules.cls(i) == KeyRules.BUILT && (i & KeyRules.GROUND) != 0 && KeyRules.groundBreak(k, i) && !crafted, "G13 on " + ver(f) + ": " + k + " is natural ground");
+            }
+        }
+    }
+
+    static void plants() {
+        // G6: newer vegetation is a plant, through the game's #replaceable_by_trees and #replaceable; water stays ignored
+        List<String> plants = List.of("bush", "firefly_bush", "leaf_litter", "short_dry_grass", "tall_dry_grass", "red_shrub", "shelf_mushroom", "resin_clump",
+                "light", "structure_void");
+        t(ids(Fixtures.newest(), "block").containsAll(plants), "G6: every plant is in the newest fixture");
+        for (JsonObject f : Fixtures.each()) {
+            Map<String, Set<String>> n = names(f);
+            for (String k : plants) if (n.containsKey(k)) t(KeyRules.cls(KeyRules.info(k, n.get(k))) == KeyRules.PLANT, "G6 on " + ver(f) + ": " + k + " is a plant");
+            t(KeyRules.cls(KeyRules.info("water", n.get("water"))) == KeyRules.IGNORE, "G6 on " + ver(f) + ": water is ignored");
+        }
+    }
+
+    // ------------------------------------------------------------ G0: anchors, the stop path and its words
+    static void anchors() throws Exception {
+        Set<String> newest = ids(Fixtures.newest(), "block");
+        for (String[] a : Materials.ANCHORS) t(newest.contains(a[0]), "G0: anchor " + a[0] + " is in the newest fixture");
+        for (JsonObject f : Fixtures.each()) {
+            List<String> p = Materials.anchorProblems(info(names(f)));
+            t(p.isEmpty(), "G0 on " + ver(f) + ": every anchor holds: " + p);
+            p = Materials.anchorProblems(info(names(without(f, "grass_block", "dirt", "substrate_overworld"))));
+            t(!p.isEmpty() && p.get(0).equals("grass_block is not ground") && p.stream().noneMatch(x -> x.contains("oak_leaves")), "G0 on " + ver(f) + ": no grass in the ground tags: " + p);
+            p = Materials.anchorProblems(info(names(without(f, "oak_leaves", "leaves", "replaceable_by_trees"))));   // #replaceable_by_trees holds #leaves
+            t(p.contains("oak_leaves is not plant"), "G0 on " + ver(f) + ": no oak_leaves in #leaves: " + p);
+        }
+        // the stop path: materials that fail an anchor are never returned, and stoppedBy says why
+        Field uf = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        uf.setAccessible(true);
+        Object unsafe = uf.get(null);
+        Construction c = (Construction) unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Construction.class);
+        Materials good = new Materials(), bad = new Materials();
+        good.keyInfo = info(names(Fixtures.newest()));
+        bad.keyInfo = info(names(without(Fixtures.newest(), "grass_block", "dirt", "substrate_overworld")));
+        c.materials = () -> bad;
+        t(c.readMaterials() == null && c.stoppedBy != null && c.stoppedBy.contains("grass_block is not ground"), "G0: tags that fail an anchor are not used: " + c.stoppedBy);
+        String anchor = c.stoppedBy;
+        c.stoppedBy = null;
+        c.materials = () -> good;
+        t(c.readMaterials() == good && c.stoppedBy == null, "G0: real tags are used, nothing stopped");
+        // the words
+        String line = Construction.stoppedLine(anchor);
+        t(line.contains("block tags") && line.contains("grass_block is not ground") && line.contains("datapack"), "G0: the anchor line: " + line);
+        String version = Construction.stopReason(new NoSuchMethodError()), error = Construction.stopReason(new IllegalStateException());
+        t(version.contains("not supported") && Construction.stoppedLine(version).contains("not supported"), "G0: a LinkageError: " + version);
+        t(error.contains("hit an error") && error.contains("server log") && !error.contains("not supported"), "G0: any other throw: " + error);
+        t(Construction.stoppedLine(null) == null, "G0: nothing stopped, no line");
+        String resumed = Construction.resumeReply(anchor, true);
+        t(resumed.contains(line) && !resumed.contains("prints from the next paper"), "G0: resume while stopped says so: " + resumed);
+        t(Construction.resumeReply(null, true).equals("Construction news resumed: building news prints from the next paper.")
+                && Construction.resumeReply(null, false).equals("Construction news resumed: building news prints from the next paper. (config.yml still has construction print: false.)"),
+                "G0: resume, not stopped: 1.0.3's text");
+    }
+
+    // ------------------------------------------------------------ G10: blocks Masthead does not know are never blamed
+    static void unknownBlocks() throws Exception {
+        Map<String, String> known = Materials.known();
+        GameNotes.clear();
+        Map<String, Set<String>> n = Materials.infos(List.of("rime_crystal", "oak_planks"), k -> Set.of(), k -> false, known);
+        int rime = KeyRules.info("rime_crystal", n.get("rime_crystal")), planks = KeyRules.info("oak_planks", n.get("oak_planks"));
+        t(KeyRules.cls(rime) == KeyRules.BUILT && KeyRules.groundBreak("rime_crystal", rime), "G10: an unknown block that would be built is ground");
+        t(KeyRules.cls(planks) == KeyRules.BUILT && (planks & KeyRules.GROUND) == 0, "G10: oak_planks stays built");
+        t((KeyRules.info("brittle_ice", Materials.names("brittle_ice", Set.of(), false, known)) & KeyRules.GROUND) != 0, "G10: brittle_ice is ground");
+        String st = GameNotes.statusLine(null, true, List.of(), "26.4");
+        t(st.endsWith(Materials.UNKNOWN + "rime_crystal.") && !st.contains("1 blocks"), "G10: one unknown block, named, no count: " + st);
+        GameNotes.clear();
+        Materials.infos(List.of("rime_h", "rime_g", "rime_f", "rime_e", "rime_d", "rime_c", "rime_b", "rime_a"), k -> Set.of(), k -> false, known);
+        st = GameNotes.statusLine(null, true, List.of(), "26.4");
+        t(st.contains(Materials.UNKNOWN + "rime_a, rime_b, rime_c, rime_d, rime_e and 3 more.") && !st.contains("rime_f"), "G10: 8 unknown blocks name 5: " + st);
+        // a `?` line (content.sh wrote it, nobody cleared it yet) is not reviewed: ground, and named in the note
+        Map<String, String> q = new HashMap<>(known);
+        q.put("rime_crystal", "?rime_crystal");
+        GameNotes.clear();
+        boolean qg = Materials.infos(List.of("rime_crystal"), k -> Set.of(), k -> false, q).get("rime_crystal").contains(KeyRules.GROUND_LINE);
+        st = GameNotes.statusLine(null, true, List.of(), "26.4");
+        t(qg && st.endsWith(Materials.UNKNOWN + "rime_crystal."), "G10: a ? line is ground and named: " + qg + " " + st);
+        GameNotes.clear();
+        // 30 broken under a 600-block build blame nobody; 20 placed still count
+        KEY_INFO.put("rime_crystal", rime);
+        Sc s = new Sc().notice(STEVE, ALEX);
+        s.box(STEVE, "oak_planks", X, Y, Z, X + 9, Y + 5, Z + 9);
+        s.fold();
+        s.boxBreak(ALEX, "rime_crystal", X, Y - 1, Z, X + 9, Y - 1, Z + 2, 30);
+        s.fold();
+        t(s.blotter().size() == 0 && s.alerts().isEmpty() && s.idx.sites.firstEntry().getValue().net == 600,
+                "G10: unknown blocks dug under a build: " + s.blotter() + " net " + s.idx.sites.firstEntry().getValue().net);
+        s.box(STEVE, "rime_crystal", X, Y + 6, Z, X + 3, Y + 6, Z + 4);
+        s.fold();
+        t(s.idx.sites.firstEntry().getValue().net == 620, "G10: unknown blocks placed still count: " + s.idx.sites.firstEntry().getValue().net);
+        use(Fixtures.newest());
+    }
+
     // ------------------------------------------------------------ slime farms and a builder's own kind
     static void slimeFarms() throws Exception {
         // reference chunks from the same formula checked against the live world's known slime chunk

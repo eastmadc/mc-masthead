@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 public final class Families {
     private Families() {}
 
-    private static final Set<String> KNOWN_WOODS = Set.of("oak", "spruce", "birch", "acacia", "dark_oak");
+    static final Set<String> KNOWN_WOODS = Set.of("oak", "spruce", "birch", "acacia", "dark_oak");
     private static final List<String> SUFFIXES = List.of("planks", "log", "wood", "hyphae", "leaves", "stairs", "slab", "fence_gate", "fence",
             "trapdoor", "door", "wall_hanging_sign", "hanging_sign", "wall_sign", "sign", "button", "pressure_plate", "wall");
     private static final Set<String> WOOD_SUFFIXES = Set.of("planks", "log", "wood", "hyphae", "leaves");
@@ -67,8 +67,9 @@ public final class Families {
     public static String family(String key, int info, Predicate<String> keyExists) {
         if (key.contains("amethyst")) return "amethyst";
         if ((info & KeyRules.NEVER_NAME) != 0 || HINT.matcher(key).matches()) return null;
-        if (key.endsWith("_concrete") || key.endsWith("_concrete_powder")) return "concrete";
-        if (key.endsWith("_wool") || key.endsWith("_carpet") && COLOR.matcher(key).find()) return "wool";   // not pale_moss_carpet
+        String shape = key.replaceFirst("_(?:slab|stairs|wall)$", "");   // white_concrete_slab is concrete, as Building names it
+        if (shape.endsWith("_concrete") || shape.endsWith("_concrete_powder")) return "concrete";
+        if (shape.endsWith("_wool") || shape.endsWith("_carpet") && COLOR.matcher(shape).find()) return "wool";   // not pale_moss_carpet
         if (key.contains("terracotta")) return "terracotta";
         if (key.contains("glass")) return "glass";
         String k = key.startsWith("stripped_") ? key.substring(9) : key, base = k, suffix = "";

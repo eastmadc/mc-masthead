@@ -245,7 +245,7 @@ public final class VoiceTest {
                 "Kai_Ore chopped 66 oak logs and baked 12 potatoes", "76 blocks, 420 stone, 7,5 and 55 torches", "the Alpha Hall and the Beta Bridge",
                 "a pack of wolves", "Sigma_Builder placed 40 blocks", "Stoneman_9 mined 900 stone", "the wasted pickaxe", "a smash with the mace",
                 "ancient debris, deepslate diamond ore, coal ore, glow lichen, sugar cane, carved pumpkin, honey bottle, ender pearl, gold nugget",
-                "the town hall", "Postmortal", "Diamonds!", "Suit Up", "Isn't It Iron Pick", "Hot Topic", "Monster Hunter", "The End?", "Ice Bucket Challenge");
+                "the town hall", "Postmortal", "Diamonds!", "Suit Up", "Isn't It Iron Pick?", "Hot Topic", "Monster Hunter", "The End?", "Ice Bucket Challenge");
         for (String c : clean)
             t(WordGate.floor(c, List.of("Sigma_Builder", "Stoneman_9", "Sol_Dig", "Juno_B", "Kai_Ore", "Wren_5")).isEmpty(), "floor passes: " + c);
         // acronyms: wtf/af/stfu only at strong; the floor ones never

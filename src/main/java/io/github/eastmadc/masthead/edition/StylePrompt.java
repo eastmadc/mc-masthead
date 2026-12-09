@@ -101,7 +101,7 @@ public final class StylePrompt {
                 {"broke_container", "a broke b's container (x = chest/barrel/...)"},
                 {"took_from", "a took items out of b's own container (items listed)"},
                 {"left_in", "a left items in b's own container (items listed)"},
-                {"rode_horse", "a rode b's horse (x = horse/donkey/...)"}, {"reeled_in", "a hooked b with a fishing rod and reeled them in"},
+                {"rode_horse", "a rode b's tamed animal (x = which one: horse, donkey, nautilus...)"}, {"reeled_in", "a hooked b with a fishing rod and reeled them in"},
                 {"leashed_pet", "a put a lead on b's pet (x = the animal)"},
                 {"hit_pet", "a hit b's pet (x = the animal)"}, {"egged", "a hit b with thrown eggs"}, {"snowballed", "a hit b with snowballs"},
                 {"opened_container", "a opened b's container (x = type)"},
@@ -167,11 +167,20 @@ public final class StylePrompt {
     /** Plural of the watch animal ("chickens", "sheep", "wolves"). */
     static String animals(Settings s) {
         String a = animal(s);
-        if (a.isEmpty()) return "";
-        if (List.of("sheep", "fish", "cod", "salmon", "squid").contains(a)) return a;
-        if (a.endsWith("f")) return a.substring(0, a.length() - 1) + "ves";
-        if (a.endsWith("s") || a.endsWith("x") || a.endsWith("sh") || a.endsWith("ch")) return a + "es";
-        return a + "s";
+        return a.isEmpty() ? "" : plural(a.replace('_', ' '));
+    }
+
+    /** English plural of a mob name, by its last word: "wolves", "endermen", "drowned", "tropical fish", "zombie nautiluses". */
+    public static String plural(String name) {
+        String w = name.substring(name.lastIndexOf(' ') + 1);
+        if (List.of("sheep", "cod", "salmon", "squid").contains(w) || w.endsWith("fish") || w.endsWith("ed")) return name;
+        // only "man" and "-erman" (enderman): a future shaman or caiman takes the plain "s"
+        if (w.equals("man") || w.endsWith("erman")) return name.substring(0, name.length() - 2) + "en";
+        // only "-lf" (wolf): a future reef or chief takes the plain "s"
+        if (w.endsWith("lf")) return name.substring(0, name.length() - 1) + "ves";
+        if (w.matches(".*[^aeiou]y")) return name.substring(0, name.length() - 1) + "ies";
+        if (w.endsWith("s") || w.endsWith("x") || w.endsWith("sh") || w.endsWith("ch")) return name + "es";
+        return name + "s";
     }
 
     /** Whether the "&lt;Animal&gt; Watch" column runs. */
@@ -183,7 +192,12 @@ public final class StylePrompt {
     /** "Chicken Watch", "Sheep Watch", ... */
     static String watchTitle(Settings s) {
         String a = animal(s);
-        return a.isEmpty() ? "" : Character.toUpperCase(a.charAt(0)) + a.substring(1) + " Watch";
+        return a.isEmpty() ? "" : titled(a.replace('_', ' ')) + " Watch";
+    }
+
+    /** Each word capitalised: "copper golems" -> "Copper Golems". */
+    static String titled(String s) {
+        return java.util.regex.Pattern.compile("\\b[a-z]").matcher(s).replaceAll(m -> m.group().toUpperCase(Locale.ROOT));
     }
 
     /** An owner listed in privacy.hide-players is no owner: hidden players are never named. */
@@ -379,7 +393,7 @@ public final class StylePrompt {
 
         b.append("DATA NOTES\n");
         b.append("- Units: *_m keys are meters, play_min is minutes in game. \"eggs\" = eggs THROWN. blocks_mined = all blocks broken. mined_* = ore blocks broken.\n");
-        b.append("- \"killed\", \"mined\", \"used\", \"crafted\" and \"broken\" (tools and armor worn out) are top lists: a missing item is unknown, not zero.\n");
+        b.append(MAPS_NOTE);
         b.append("- Don't add details the data doesn't state (like \"solo\", \"first ever\", \"in one day\", \"in one session\", \"in a single sitting\", \"in one go\", who went first, or a count of feuds/incidents you didn't get from the data).\n");
         b.append("- Never call anything a \"record\", a \"personal best\", a \"first time\" or \"all-time\" unless the data says so.\n");
         b.append("- No math: never compute ratios, multiples, percentages, differences or \"Nx more\" (\"15 times the runner-up\", \"13x second place\"). Use the numbers as they are, with commas in a count of 1,000 or more (\"12,345 blocks\"). Never convert units (minutes stay minutes; never call them hours unless the data gives hours).\n");
@@ -567,7 +581,10 @@ public final class StylePrompt {
 
     // ---------------------------------------------------------------- construction news (only when it is on and printing)
 
-    static final String BROKE_BUILD = "a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)";
+    static final String BROKE_BUILD = "blocks of b's build were broken by a, maybe by accident (n = about how many, x = what the Commission thinks it was)";
+
+    /** I1: the top lists, and that a missing number is unknown; both voices. */
+    static final String MAPS_NOTE = "- \"killed\", \"killed_by_mob\" (the mobs that killed them), \"mined\", \"used\", \"crafted\", \"broken\" (tools and armor worn out) and \"other_stats\" are top lists: a missing item or number is unknown, not zero.\n";
 
     static final String CONSTRUCTION_DATA_NOTE = "- \"construction\" numbers are blocks: blocks_today is how much the build grew since the last paper "
             + "(blocks placed minus blocks removed), blocks_total is the whole build (or, if \"existing\" is true, everything added since the Commission "
@@ -579,7 +596,7 @@ public final class StylePrompt {
                 + "distances, no height level, no biome, terrain, water or sky, no dimension, no villages, structures or portals (a build's own kind or feature words are fine), no neighbours and no "
                 + "other player's build. Describe a build only through its fields.\n"
                 + "- Builds are creative work: never belittle, judge or rank one, and never compare builds. Every permit is approved. Never say anyone "
-                + "damaged another player's build, except a \"broke_build\" Police Blotter line in its usual friends-messing-around voice.\n"
+                + "damaged another player's build, except a \"broke_build\" Police Blotter line, in its usual friends-messing-around voice, never saying it was on purpose.\n"
                 + "- Never joke about how long a build has taken or when it will be done; a high \"day\" is dedication and is celebrated.\n"
                 + "- Never use these words or phrases in anything about a build: " + ConstructionWords.promptList() + ".\n"   // Gate C's lines print on every paper
                 + "- A build's \"kind\" and \"features\" words are fine exactly as given, right after a, an, for or their count (\"a nether portal\", "
@@ -650,7 +667,8 @@ public final class StylePrompt {
     static final int DATA_MAX = 60000;
 
     /**
-     * The writer's data, always whole: the JSON text is never cut. Over DATA_MAX it loses whole player rows instead: first the
+     * The writer's data, always whole: the JSON text is never cut. Over DATA_MAX it first loses the rows' other_stats, then their
+     * killed_by_mob (quietest players first), so no quiet player is left out for them. Then it loses whole player rows: first the
      * season_totals of players who are not in today, week, leaders, awards or the owner, then the today/week rows with the least
      * play time (from "data": the classic voice has no play time in "seen") until it fits. Under DATA_MAX nothing changes.
      */
@@ -658,17 +676,24 @@ public final class StylePrompt {
         if (Py.len(PyJson.dumpsCompact(seen)) <= DATA_MAX) return seen;
         seen = seen.deepCopy();   // the full facts keep every row: the fact check reads them
         JsonObject today = PyJson.objOf(seen, "today"), week = PyJson.objOf(seen, "week"), season = PyJson.objOf(seen, "season_totals");
+        List<String> quiet = new ArrayList<>(today.keySet());
+        for (String n : week.keySet()) if (!today.has(n)) quiet.add(n);
+        quiet.sort(Comparator.comparingDouble(n -> PyJson.dbl(PyJson.objOf(PyJson.objOf(data, "today"), n).get("play_min"))
+                + PyJson.dbl(PyJson.objOf(PyJson.objOf(data, "week"), n).get("play_min"))));
+        int len = Py.len(PyJson.dumpsCompact(seen));
+        for (String m : List.of("other_stats", "killed_by_mob"))
+            for (String n : quiet)
+                for (JsonObject rows : List.of(today, week))
+                    if (len > DATA_MAX && rows.get(n) instanceof JsonObject r && r.remove(m) instanceof JsonElement x) len -= Py.len(m) + 3 + Py.len(PyJson.dumpsCompact(x));
+        len = Py.len(PyJson.dumpsCompact(seen));   // the count above misses each map's comma, which must not decide that rows go
+        if (len <= DATA_MAX) return seen;
         Set<String> out = new HashSet<>(season.keySet());
         out.addAll(today.keySet());
         out.addAll(week.keySet());
         String named = PyJson.dumpsCompact(seen.get("leaders")) + PyJson.dumpsCompact(seen.get("awards")) + PyJson.dumpsCompact(seen.get("owner"));
         java.util.function.Predicate<String> pinned = n -> named.contains("\"" + n + "\"");
         season.keySet().removeIf(n -> !today.has(n) && !week.has(n) && !pinned.test(n));
-        int len = Py.len(PyJson.dumpsCompact(seen));
-        List<String> quiet = new ArrayList<>(today.keySet());
-        for (String n : week.keySet()) if (!today.has(n)) quiet.add(n);
-        quiet.sort(Comparator.comparingDouble(n -> PyJson.dbl(PyJson.objOf(PyJson.objOf(data, "today"), n).get("play_min"))
-                + PyJson.dbl(PyJson.objOf(PyJson.objOf(data, "week"), n).get("play_min"))));
+        len = Py.len(PyJson.dumpsCompact(seen));
         // shortcut: only player rows are dropped, so data that is too long without them is sent whole; cap the other lists if that ever happens
         for (String n : quiet) {
             if (len <= DATA_MAX) break;

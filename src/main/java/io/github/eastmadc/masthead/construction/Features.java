@@ -121,7 +121,7 @@ public final class Features {
         add(out, "enchanting_tables", n(blocks, "enchanting_table"), 1);
         if (!stands) add(out, "brewing_stands", n(blocks, "brewing_stand"), 1);
         if (smelter) out.add(new F("furnaces", fam));
-        add(out, "storage", n(blocks, "chest", "trapped_chest") + (barrels ? 0 : n(blocks, "barrel")), 16);
+        add(out, "storage", chests(blocks) + (barrels ? 0 : n(blocks, "barrel")), 16);
         add(out, "beds", beds(blocks), 3);
         add(out, "beacons", n(blocks, "beacon"), 1);
         add(out, "bells", n(blocks, "bell"), 1);
@@ -157,6 +157,9 @@ public final class Features {
     }
 
     static int beds(Map<String, Integer> blocks) { return sum(blocks, "_bed"); }
+
+    /** Every chest a player can store in: chest, trapped, copper in each stage and waxed; not the ender chest (one shared inventory). */
+    static int chests(Map<String, Integer> blocks) { return n(blocks, "chest") + sum(blocks, "_chest") - n(blocks, "ender_chest"); }
 
     /** Empty, water, lava and powder snow cauldrons are different block keys. */
     static int cauldrons(Map<String, Integer> blocks) { return sum(blocks, "cauldron"); }

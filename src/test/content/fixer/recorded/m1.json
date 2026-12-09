@@ -1,0 +1,12 @@
+{
+  "DataVersion": 5136,
+  "stats": {
+    "minecraft:mined": {
+      "minecraft:short_grass": 7,
+      "minecraft:stone": 1
+    },
+    "minecraft:used": {
+      "minecraft:short_grass": 40
+    }
+  }
+}

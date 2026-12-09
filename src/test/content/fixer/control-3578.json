@@ -1,0 +1,25 @@
+{
+  "stats": {
+    "minecraft:mined": {
+      "minecraft:grass": 5000,
+      "minecraft:chain": 7,
+      "minecraft:stone": 100
+    },
+    "minecraft:used": {
+      "minecraft:grass": 40,
+      "minecraft:scute": 3,
+      "minecraft:chain": 2
+    },
+    "minecraft:picked_up": {
+      "minecraft:scute": 9
+    },
+    "minecraft:killed": {
+      "minecraft:zombie": 4
+    },
+    "minecraft:custom": {
+      "minecraft:play_time": 72000,
+      "minecraft:jump": 10
+    }
+  },
+  "DataVersion": 3578
+}

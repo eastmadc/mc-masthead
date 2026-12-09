@@ -18,30 +18,28 @@ final class BlotterFacts {
     private BlotterFacts() {}
 
     /**
-     * kind -> (how to read it, fun weight). The descriptions are for the writer's prompt. Every kind names a KNOWN owner.
+     * kind -> fun weight (the writer reads each kind from StylePrompt.BLOTTER_MEANINGS). Every kind names a KNOWN owner.
      * Older files also hold guessed-owner kinds (took_from_at, left_in_at, opened_container_at, mined_at, built_at: "near
      * b's spawn point"). They are not listed here, so read() skips those lines: a guess is never printed. slept_in_bed is
      * not listed either: a spawn point is not a feud between two players. The
      * collector still records it (it tells whose bed it is).
      */
-    record Kind(String meaning, int weight) {}
-
-    static final Map<String, Kind> KINDS = new LinkedHashMap<>();
+    static final Map<String, Integer> KINDS = new LinkedHashMap<>();
     static {
-        KINDS.put("killed_pet", new Kind("a killed b's pet (x = the animal)", 100));
-        KINDS.put("broke_bed", new Kind("a broke b's bed", 90));
-        KINDS.put("broke_container", new Kind("a broke b's container (x = chest/barrel/...)", 70));
-        KINDS.put("took_from", new Kind("a took items out of b's own container (items listed)", 70));
-        KINDS.put("left_in", new Kind("a left items in b's own container (items listed)", 45));
-        KINDS.put("rode_horse", new Kind("a rode b's horse (x = horse/donkey/...)", 50));
-        KINDS.put("reeled_in", new Kind("a hooked b with a fishing rod and reeled them in", 40));
-        KINDS.put("leashed_pet", new Kind("a put a lead on b's pet (x = the animal)", 35));
-        KINDS.put("hit_pet", new Kind("a hit b's pet (x = the animal)", 30));
-        KINDS.put("egged", new Kind("a hit b with thrown eggs", 30));
-        KINDS.put("snowballed", new Kind("a hit b with snowballs", 20));
-        KINDS.put("opened_container", new Kind("a opened b's container (x = type)", 15));
-        KINDS.put("bonked", new Kind("a hit b (x = what they hit with; fist = bare hands)", 10));
-        KINDS.put("broke_build", new Kind("a broke blocks of b's build (n = about how many, x = what the Commission thinks it was)", 8));
+        KINDS.put("killed_pet", 100);
+        KINDS.put("broke_bed", 90);
+        KINDS.put("broke_container", 70);
+        KINDS.put("took_from", 70);
+        KINDS.put("left_in", 45);
+        KINDS.put("rode_horse", 50);
+        KINDS.put("reeled_in", 40);
+        KINDS.put("leashed_pet", 35);
+        KINDS.put("hit_pet", 30);
+        KINDS.put("egged", 30);
+        KINDS.put("snowballed", 20);
+        KINDS.put("opened_container", 15);
+        KINDS.put("bonked", 10);
+        KINDS.put("broke_build", 8);
     }
 
     private static final Set<String> ITEM_KINDS = Set.of("took_from", "left_in");
@@ -122,7 +120,7 @@ final class BlotterFacts {
             } else {
                 size = e.n;
             }
-            e.weight = KINDS.get(e.what).weight() + Math.min(size, 64) / 4.0;
+            e.weight = KINDS.get(e.what) + Math.min(size, 64) / 4.0;
             out.add(e);
         }
         out.sort((p, q) -> Double.compare(q.weight, p.weight));
