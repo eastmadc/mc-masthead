@@ -1,0 +1,38 @@
+name: hangar
+# Uploads a finished GitHub release (the jar and its notes) to Hangar's Release channel.
+# Runs after the build workflow finishes for a v* tag, or by hand (Actions > hangar > Run workflow) for an
+# existing tag, e.g. to publish an older release. Needs the repo secret HANGAR_API_TOKEN: a Hangar API key
+# with only the "Create version" permission, limited to the Masthead project.
+on:
+  workflow_run: { workflows: [build], types: [completed] }
+  workflow_dispatch: { inputs: { tag: { description: 'Release tag to publish, e.g. v1.1.0', required: true } } }
+permissions: { contents: read }
+jobs:
+  upload:
+    # by hand, or a successful build of a v* tag; a tag with a "-" (v1.2.0-rc.1) is a pre-release and stays off Hangar
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       startsWith(github.event.workflow_run.head_branch, 'v') && !contains(github.event.workflow_run.head_branch, '-'))
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+      HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+    steps:
+      - run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $TAG"; exit 1; }
+          V=${TAG#v}
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Masthead-$V.jar"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          # the Paper versions Masthead supports (README); add the new one here when a release is tested on it
+          jq -n --arg v "$V" --rawfile notes notes.md '{version: $v, channel: "Release", description: $notes,
+            files: [{platforms: ["PAPER"]}], pluginDependencies: {},
+            platformDependencies: {PAPER: ["1.21.8","1.21.9","1.21.10","1.21.11","26.1","26.1.1","26.1.2","26.2","26.3","26.4"]}}' > version.json
+          jwt=$(curl -fsS -X POST "https://hangar.papermc.io/api/v1/authenticate?apiKey=$HANGAR_API_TOKEN" | jq -r .token)
+          echo "::add-mask::$jwt"
+          curl -fsS -X POST "https://hangar.papermc.io/api/v1/projects/Masthead/upload" -H "Authorization: $jwt" \
+            -F "versionUpload=@version.json;type=application/json" -F "files=@Masthead-$V.jar"
+          echo "uploaded Masthead $V to Hangar"
