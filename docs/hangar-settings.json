@@ -1,0 +1,54 @@
+{
+  "category": "misc",
+  "description": "A daily newspaper about your server, written from real game stats: web page, book and join message. AI optional.",
+  "settings": {
+    "donation": {
+      "enable": false,
+      "subject": ""
+    },
+    "keywords": [
+      "newspaper",
+      "stats",
+      "news",
+      "community",
+      "fun"
+    ],
+    "license": {
+      "name": "MIT",
+      "type": "MIT",
+      "url": "https://github.com/eastmadc/mc-masthead/blob/main/LICENSE"
+    },
+    "links": [
+      {
+        "id": 0,
+        "links": [
+          {
+            "id": 0,
+            "name": "Source",
+            "url": "https://github.com/eastmadc/mc-masthead"
+          },
+          {
+            "id": 1,
+            "name": "Support",
+            "url": "https://github.com/eastmadc/mc-masthead/blob/main/SUPPORT.md"
+          },
+          {
+            "id": 2,
+            "name": "Issues",
+            "url": "https://github.com/eastmadc/mc-masthead/issues"
+          },
+          {
+            "id": 3,
+            "name": "Docs",
+            "url": "https://github.com/eastmadc/mc-masthead#readme"
+          }
+        ],
+        "title": null,
+        "type": "top"
+      }
+    ],
+    "sponsors": "",
+    "tags": [],
+    "unlisted": false
+  }
+}
