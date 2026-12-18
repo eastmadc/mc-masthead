@@ -93,6 +93,7 @@ Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masth
 | Paper 26.3 | 25 | |
 | Purpur 26.3 | 25 | a Paper fork; works the same |
 | Paper 26.4 | 25 | build 57 |
+| Paper 26.4.1 | 25 | builds 72–74 |
 
 Does **not** run on Spigot or CraftBukkit (Masthead uses Paper's own features, such as rich chat text and the letter
 form), on Folia (Folia only loads plugins built for it), or on vanilla or Fabric servers (they can't run Bukkit plugins).

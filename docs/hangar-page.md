@@ -124,7 +124,7 @@ On a fresh install the console prints three warnings (two `Mailroom is off: ...`
   host blocks outbound downloads, Masthead will not load.
 - A free port for the web page (8150 by default), or another web server to put the pages in, or no web page.
 
-Tested on a running server: Paper 1.21.8 and Paper 1.21.11 on Java 21, Paper 26.3, Purpur 26.3 and Paper 26.4 on Java 25.
+Tested on a running server: Paper 1.21.8 and Paper 1.21.11 on Java 21, Paper 26.3, Purpur 26.3, Paper 26.4 and Paper 26.4.1 on Java 25.
 
 ### Commands
 
