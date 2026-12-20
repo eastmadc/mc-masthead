@@ -1,5 +1,5 @@
 name: Masthead
-version: '1.1.1'
+version: '1.1.2'
 main: io.github.eastmadc.masthead.Masthead
 api-version: '1.21.8'
 description: "Masthead - the AI newspaper for your server: roasts, awards, a police blotter, player letters, stat cards, a web page and an in-game book."
@@ -7,7 +7,7 @@ authors: [eastmadc]
 website: https://github.com/eastmadc/mc-masthead
 # The Anthropic Java SDK (writer.mode: anthropic). Paper downloads it from Maven Central or Paper's default mirror the first time the plugin loads.
 libraries:
-  - com.anthropic:anthropic-java:3.5.0
+  - com.anthropic:anthropic-java:3.25.0
 # No extra command names here: owners add their own with commands: in config.yml. /masthead:<command> always works.
 commands:
   news:

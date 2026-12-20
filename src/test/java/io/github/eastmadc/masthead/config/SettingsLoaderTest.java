@@ -77,9 +77,9 @@ public final class SettingsLoaderTest {
         check("language: an old config gets en-US on upgrade", "en-US".equals(oldCfg.getString("paper.language")));
 
         // ---- T16: by method, not by version number
-        check("T16: Jackson with JsonProperty.isRequired() is fine", !SettingsLoader.jacksonTooOld(com.fasterxml.jackson.annotation.JsonProperty.class));
-        check("T16: a JsonProperty without isRequired() is too old", SettingsLoader.jacksonTooOld(Deprecated.class));
-        check("T16: this classpath (Jackson 2.19) is not refused", !SettingsLoader.anthropicRefused());
+        check("T16: Jackson with JsonTypeInfo.requireTypeIdForSubtypes() is fine", !SettingsLoader.jacksonTooOld(com.fasterxml.jackson.annotation.JsonTypeInfo.class));
+        check("T16: a JsonTypeInfo without requireTypeIdForSubtypes() is too old", SettingsLoader.jacksonTooOld(Deprecated.class));
+        check("T16: this classpath (Jackson 2.18) is not refused", !SettingsLoader.anthropicRefused());
         check("T16: the exact console line", SettingsLoader.refusedLine("1.21.8")
                 .equals("The anthropic writer needs Paper 1.21.11 or newer (this server runs 1.21.8); using the plain edition."));
 

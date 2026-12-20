@@ -16,7 +16,7 @@ from the `plugin.yml` `libraries:` line:
 
 ```yaml
 libraries:
-  - com.anthropic:anthropic-java:3.5.0
+  - com.anthropic:anthropic-java:3.25.0
 ```
 
 ## Checksums
@@ -29,7 +29,7 @@ Each jar is checked twice:
 If either check fails, the script deletes the file and stops. To change a version, edit it here and in the script, then
 run `tools/fetch-libs.sh --pin` and paste the printed SHA-256 into the script.
 
-## Versions (pinned 2026-11-05)
+## Versions (pinned 2026-11-05; Anthropic SDK 3.25.0 and its Jackson 2.18.13 pinned 2026-12-20)
 
 | dir | artifact | version | why |
 |---|---|---|---|
@@ -56,17 +56,17 @@ run `tools/fetch-libs.sh --pin` and paste the printed SHA-256 into the script.
 | compile | com.google.errorprone:error_prone_annotations | 2.28.0 | annotations used by Gson and Guava (stops -Xlint warnings) |
 | compile | com.mojang:brigadier | 1.3.10 | Paper API dependency |
 | compile | net.md-5:bungeecord-chat | 1.21-R0.2-deprecated+build.21 | Paper API dependency |
-| compile | com.anthropic:anthropic-java-core | 3.5.0 | Anthropic SDK (newest release on Maven Central) |
-| compile | com.anthropic:anthropic-java-client-okhttp | 3.5.0 | Anthropic SDK (newest release on Maven Central) |
+| compile | com.anthropic:anthropic-java-core | 3.25.0 | Anthropic SDK (newest release on Maven Central) |
+| compile | com.anthropic:anthropic-java-client-okhttp | 3.25.0 | Anthropic SDK (newest release on Maven Central) |
 | compile | org.jetbrains.kotlin:kotlin-stdlib | 1.9.0 | types used in SDK signatures (stops javac class-file warnings) |
-| compile | com.fasterxml.jackson.core:jackson-core | 2.19.4 | types used in SDK signatures (stops javac class-file warnings) |
-| compile | com.fasterxml.jackson.core:jackson-databind | 2.19.4 | types used in SDK signatures (stops javac class-file warnings) |
-| compile | com.fasterxml.jackson.core:jackson-annotations | 2.19.4 | types used in SDK signatures (stops javac class-file warnings) |
+| compile | com.fasterxml.jackson.core:jackson-core | 2.18.13 | types used in SDK signatures (stops javac class-file warnings) |
+| compile | com.fasterxml.jackson.core:jackson-databind | 2.18.13 | types used in SDK signatures (stops javac class-file warnings) |
+| compile | com.fasterxml.jackson.core:jackson-annotations | 2.18.13 | types used in SDK signatures (stops javac class-file warnings) |
 | compile | org.apache.logging.log4j:log4j-api | 2.26.0 | the console filter that keeps letters out of the server log (same version as Paper 26.3; Paper supplies it) |
 | compile | org.apache.logging.log4j:log4j-core | 2.26.0 | the console filter that keeps letters out of the server log (same version as Paper 26.3; Paper supplies it) |
-| test | com.fasterxml.jackson.datatype:jackson-datatype-jdk8 | 2.19.4 | SDK runtime dependency (mock-server test only) |
-| test | com.fasterxml.jackson.datatype:jackson-datatype-jsr310 | 2.19.4 | SDK runtime dependency (mock-server test only) |
-| test | com.fasterxml.jackson.module:jackson-module-kotlin | 2.19.4 | SDK runtime dependency (mock-server test only) |
+| test | com.fasterxml.jackson.datatype:jackson-datatype-jdk8 | 2.18.13 | SDK runtime dependency (mock-server test only) |
+| test | com.fasterxml.jackson.datatype:jackson-datatype-jsr310 | 2.18.13 | SDK runtime dependency (mock-server test only) |
+| test | com.fasterxml.jackson.module:jackson-module-kotlin | 2.18.13 | SDK runtime dependency (mock-server test only) |
 | test | org.jetbrains.kotlin:kotlin-reflect | 1.9.0 | SDK runtime dependency (mock-server test only) |
 | test | com.squareup.okhttp3:okhttp | 4.12.0 | SDK runtime dependency (mock-server test only) |
 | test | com.squareup.okio:okio-jvm | 3.6.0 | SDK runtime dependency (mock-server test only) |

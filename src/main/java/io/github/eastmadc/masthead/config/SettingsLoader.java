@@ -299,21 +299,24 @@ public final class SettingsLoader {
 
     /**
      * T16: true when the server's Jackson is too old for the Anthropic SDK (Paper below 1.21.11), so anthropic mode writes the
-     * plain edition. Checked once, by looking for the method the SDK needs, never by the version number.
+     * plain edition. Checked once, by looking for a method, never by the version number.
      */
     public static boolean anthropicRefused() {
         Boolean r = refused;
         if (r == null) {
-            try { r = jacksonTooOld(Class.forName("com.fasterxml.jackson.annotation.JsonProperty", false, SettingsLoader.class.getClassLoader())); }
+            try { r = jacksonTooOld(Class.forName("com.fasterxml.jackson.annotation.JsonTypeInfo", false, SettingsLoader.class.getClassLoader())); }
             catch (Throwable e) { r = true; }   // no Jackson at all: the SDK could not run either
             refused = r;
         }
         return r;
     }
 
-    /** The SDK calls JsonProperty.isRequired(), which older Jackson (on Paper before 1.21.11) does not have. */
-    public static boolean jacksonTooOld(Class<?> jsonProperty) {
-        try { jsonProperty.getMethod("isRequired"); return false; }
+    /**
+     * Paper 1.21.8 to 1.21.10 put Jackson 2.13 on the server classpath, and the server's copy wins over the SDK's own (2.18 for
+     * SDK 3.25.0). JsonTypeInfo.requireTypeIdForSubtypes() arrived in Jackson 2.16, so it tells that old copy from the SDK's.
+     */
+    public static boolean jacksonTooOld(Class<?> jsonTypeInfo) {
+        try { jsonTypeInfo.getMethod("requireTypeIdForSubtypes"); return false; }
         catch (NoSuchMethodException e) { return true; }
     }
 

@@ -87,7 +87,7 @@ Masthead has no telemetry, no update check and no bStats.
 
 | Where it goes | When | What |
 |---|---|---|
-| Maven Central (or Paper's mirror) | First start, every mode | A download of one library (`anthropic-java` 3.5.0) and its parts. Nothing about your server is sent. |
+| Maven Central (or Paper's mirror) | First start, every mode | A download of one library (`anthropic-java` 3.25.0) and its parts. Nothing about your server is sent. |
 | Your AI provider (or whatever your own program contacts) | Only with an AI writer | The day's facts (player names, stats, deaths, PvP, blotter names and counts, build counts, your owner column notes). Letters with the sender's name, and news tips without it. Letters that match a short built-in list of worry phrases, and letters or tips that name a hidden player, are never sent; every other letter is. |
 | Your ntfy topic or Discord webhook | Only if you set alerts | A short summary when the paper is out, the names of yesterday's readers and letter counts. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`, never for hidden players) and new or cleared build names with their builders. An alert when a letter sounds worried; the writer's name goes to ntfy only, never to Discord. |
 

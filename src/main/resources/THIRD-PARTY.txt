@@ -10,5 +10,5 @@ Bundled in this jar:
 
 Not bundled: Paper downloads these from Maven Central or Paper's default mirror the first time the plugin loads
 (plugin.yml libraries:), in every writer mode:
-- com.anthropic:anthropic-java 3.5.0: Apache-2.0 (the SDK moved from MIT to Apache-2.0 at 3.0.0).
+- com.anthropic:anthropic-java 3.25.0: Apache-2.0 (the SDK moved from MIT to Apache-2.0 at 3.0.0).
 - Its parts OkHttp, Okio, Jackson and the Kotlin standard library: Apache-2.0.

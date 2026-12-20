@@ -438,7 +438,7 @@ public final class EditionUnitTest {
         try (var in = Pages.class.getClassLoader().getResourceAsStream("THIRD-PARTY.txt")) {
             String tp = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             for (String f : Pages.FONT_FILES) if (f.endsWith("OFL.txt")) t(tp.contains(f), "THIRD-PARTY.txt names " + f);
-            t(tp.contains("LICENSE-qrcodegen.txt") && tp.contains("anthropic-java 3.5.0: Apache-2.0"), "THIRD-PARTY.txt names qrcodegen and the SDK");
+            t(tp.contains("LICENSE-qrcodegen.txt") && tp.contains("anthropic-java 3.25.0: Apache-2.0"), "THIRD-PARTY.txt names qrcodegen and the SDK");
         }
     }
 

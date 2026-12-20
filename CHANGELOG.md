@@ -2,6 +2,21 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.1.2
+
+Security
+- Paper now downloads version 3.25.0 of the Anthropic Java SDK for Masthead (was 3.5.0). The old version brought
+  Jackson 2.19.4, which has published advisories for jackson-core and jackson-databind; the new one brings Jackson
+  2.18.13. Masthead uses Jackson only through the SDK, in `writer.mode: anthropic`.
+
+Upgrading
+- The first start of 1.1.2 downloads the new jars, in every writer mode, as the first install did. If your host blocks
+  outbound downloads, allow them for that start.
+- Paper leaves the old 3.5.0 and Jackson 2.19.4 jars in the server's `libraries/` folder. Once the server has started
+  with 1.1.2 you can delete them, unless another plugin uses them.
+
+No setting changes. The anthropic writer still needs Paper 1.21.11 or newer.
+
 ## 1.1.1
 
 Fixed

@@ -510,7 +510,7 @@ does not stop anyone who has the address.
 
 The web pages load nothing from other websites: their three fonts are written next to the pages (`fonts/`). The server
 itself contacts one outside place on its own: the first time the plugin loads, Paper downloads
-`com.anthropic:anthropic-java:3.5.0` and its parts from Maven Central or Paper's default mirror. Paper fetches them by
+`com.anthropic:anthropic-java:3.25.0` and its parts from Maven Central or Paper's default mirror. Paper fetches them by
 version only, with no checksum pinning, so it trusts Maven Central (or the mirror) at that first load.
 
 ### What leaves your server
@@ -518,7 +518,7 @@ Masthead has no telemetry, no update check and no bStats. This is everything it 
 
 | Destination | When | What is sent |
 |---|---|---|
-| Maven Central (or Paper's mirror) | First load, **every** writer mode | Download of `anthropic-java:3.5.0` and its parts. The server blocks loading if outbound downloads are blocked. |
+| Maven Central (or Paper's mirror) | First load, **every** writer mode | Download of `anthropic-java:3.25.0` and its parts. The server blocks loading if outbound downloads are blocked. |
 | `api.anthropic.com` | `writer.mode: anthropic` | Style prompt (it includes your `privacy.never-mention` topics) plus the day's facts: player names, stats, deaths, advancements, PvP, blotter names and counts, build counts, owner lore; with construction news on, each build's kind, size, what is inside and its name (a `/news build name`, or an accepted sign name when `sign-names` is on). The editor-desk call also sends player letters with their senders' names, and news tips without them. Letters that match a short built-in list of worry phrases, and letters or tips that name a player on `privacy.hide-players`, are never sent. Every other letter is sent with the sender's name, including ones the AI editor then flags as worried. With batch, the batch is deleted after use when Anthropic allows it; if the delete fails the console says so and Anthropic keeps it for 29 days. |
 | Your `base-url` (OpenRouter, Gemini, Ollama and so on) | `openai-compatible` | Same as above. |
 | Whatever your program contacts | `command` or `exchange` | Same as above, via your CLI. For example, `claude -p` sends it to Anthropic. |
@@ -557,7 +557,7 @@ Bundled in the jar:
   (`fonts/jetbrains-mono/OFL.txt`).
 
 Not bundled: Paper downloads these on first load (see "Your data"):
-- `com.anthropic:anthropic-java` 3.5.0: Apache-2.0 (the SDK moved from MIT to Apache-2.0 at 3.0.0).
+- `com.anthropic:anthropic-java` 3.25.0: Apache-2.0 (the SDK moved from MIT to Apache-2.0 at 3.0.0).
 - Its parts OkHttp, Okio, Jackson and the Kotlin standard library: Apache-2.0.
 
 ## How it was made
