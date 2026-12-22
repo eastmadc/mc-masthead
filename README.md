@@ -112,9 +112,9 @@ when no AI writer is set.
    paper and a stat card for every player with 10 minutes or more of play (name, hours played, deaths and more),
    built from the world's existing stats. To keep it closed from the first start, see the next paragraph.
 2. Edit `plugins/Masthead/config.yml`: at least `paper.name`, `web.public-url`, and `writer.mode`. Then `/masthead reload`.
-   `web.public-url` is the address players open, ending in `/` (the folder, not `.../index.html`). While it is empty,
-   players get no link and no QR code. An empty `web.public-url` does not close the page: only `web.bind` or
-   `web.mode: off` does.
+   `web.public-url` is the paper's folder, ending in `/` (not `.../index.html`); links and the QR code open its
+   `index.html`. While it is empty, players get no link and no QR code. An empty `web.public-url` does not close the
+   page: only `web.bind` or `web.mode: off` does.
 3. `/masthead now` writes today's edition; after that it comes out every day at `schedule.time`. With no AI writer it
    is there in seconds. With `writer.mode: anthropic` and the default `batch: true` it takes a few minutes: the console
    says `Writing today's edition (writer anthropic); this can take a few minutes.` and then nothing until it is done;

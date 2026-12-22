@@ -174,7 +174,7 @@ web:
   bind: "0.0.0.0"
   port: 8150
   folder: ""
-  # The address players open (used for links and the QR code), ending in "/": the folder, not .../index.html.
+  # The paper's folder, ending in "/" (not .../index.html). Links and the QR code open its index.html.
   # Empty = players get no link and no QR code. Example: http://<your server's address>:8150/
   public-url: ""
   # folder mode only: that web server's access log, to count readers (optional). Not plugins/Masthead/web-access.log:

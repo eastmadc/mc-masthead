@@ -103,9 +103,11 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
     /** "🏆 Play of the Day" -> "Play of the Day" (Minecraft's font has no emoji). */
     private static String plainName(String s) { return s.replaceAll("[\\x{10000}-\\x{10FFFF}\\x{2600}-\\x{27BF}\\x{FE0F}\\x{200D}]", "").strip(); }
 
-    /** The address players open (web.public-url). "" when it is not set or web.mode is off: then no link and no QR code. */
+    /** The paper's folder address (web.public-url). "" when it is not set or web.mode is off: then no link and no QR code. */
     public volatile String publicUrl = "";
     String url() { return publicUrl; }
+    /** What [read it] and the QR code open: the front page itself, not the folder (a web front may refuse folder addresses). */
+    public String paperUrl() { return io.github.eastmadc.masthead.edition.Pages.paperUrl(url()); }
     int qrMapId() { return qrMap == null ? -1 : qrMap.getId(); }
     String todayDate() { return today == null ? "none" : today.date(); }
     public void forceReload() { todayMtime = -1; loadToday(); }
@@ -263,7 +265,7 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
                 .append(Component.text(paperName() + " just landed!", NamedTextColor.GOLD, TextDecoration.BOLD)).build());
         // the buttons on a line of their own: after the paper's name the line wrapped in the middle of a button
         lines.add(Component.text().append(Component.text("  "))
-                .append(url().isEmpty() ? Component.empty() : button("[read it]", NamedTextColor.AQUA, "Opens today's paper in your browser", ClickEvent.openUrl(url())).append(Component.text(" ")))
+                .append(url().isEmpty() ? Component.empty() : button("[read it]", NamedTextColor.AQUA, "Opens today's paper in your browser", ClickEvent.openUrl(paperUrl())).append(Component.text(" ")))
                 .append(url().isEmpty() ? Component.empty() : button("[QR for your phone]", NamedTextColor.GREEN, "Gives you a map with a QR code", ClickEvent.runCommand("/news qr")).append(Component.text(" ")))
                 .append(button("[newspaper]", NamedTextColor.LIGHT_PURPLE, "Gives you today's paper as a book", ClickEvent.runCommand("/news paper")))
                 .append(mailroom != null && mailroom.offeredTo(viewer) ? Component.text(" ").append(button("[mail the editor]", NamedTextColor.YELLOW, "Write a letter or a tip for tomorrow's paper", ClickEvent.runCommand("/letter"))) : Component.empty())
@@ -736,7 +738,7 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
             if (!p.isOnline()) return;
             welcome(p).forEach(p::sendMessage);
             Edition e = today;
-            if (mailroom != null && e != null) mailroom.tellPrinted(p, e.printed(), url());
+            if (mailroom != null && e != null) mailroom.tellPrinted(p, e.printed(), paperUrl());
         }, delay);
     }
 }
