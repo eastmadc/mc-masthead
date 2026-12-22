@@ -15,6 +15,7 @@ import java.nio.file.Path;
 public final class QrBitmapTest {
     static final String[] URLS = {
             "http://news.mc.example.org:8080/news/",
+            "https://play.example.net:8102/news/index.html",
             "https://example.org/a/rather/long/path/to/the/newspaper/for/a/minecraft/server/that/likes/chickens/index.html?edition=2026-11-05&utm_source=map",
     };
 

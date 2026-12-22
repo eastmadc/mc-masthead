@@ -352,6 +352,11 @@ public final class PipelineTest {
         JsonObject le = JsonParser.parseString(Files.readString(w.data.resolve("last-edition.json"))).getAsJsonObject();
         check(p.startsWith("PLAIN") && !le.get("ai").getAsBoolean() && le.get("notes").toString().contains("fell back"), "plain fallback noted: " + le);
         check(push.ntfyBodies().stream().anyMatch(b -> b.contains("fell back")), "owner pushed about the fallback");
+        // the owner's link opens the front page itself, as [read it] does: a web front may refuse the folder address
+        check(le.get("url").getAsString().equals("http://example.test/news/index.html")
+                && push.ntfyBodies().stream().anyMatch(b -> b.lines().anyMatch(l -> l.equals("http://example.test/news/index.html")))
+                && push.ntfyBodies().stream().noneMatch(b -> b.lines().anyMatch(l -> l.equals("http://example.test/news/"))),
+                "the paper-is-out push and last-edition.json link the paper's page: " + le.get("url") + " " + push.ntfyBodies());
         // X6: an answer with no heading (a refusal or chat filler in plain prose) is not a paper: plain edition, and a warning
         for (String prose : List.of("I am sorry, but writing this newspaper is not something I am able to help with. Is there something else you would like instead?",
                 "Sure! Happy to help. Could you tell me a little more about what kind of newspaper you have in mind and who the readers are?")) {
@@ -383,6 +388,7 @@ public final class PipelineTest {
         job.failed(DAY, "IOException: disk full");
         le = JsonParser.parseString(Files.readString(w.data.resolve("last-edition.json"))).getAsJsonObject();
         check(le.get("failed").getAsBoolean() && le.get("date").getAsString().equals(DAY.toString()) && le.has("summary") && le.has("notes"), "failed record");
+        check(le.get("url").getAsString().equals("http://example.test/news/index.html"), "the failed record links the paper's page: " + le.get("url"));
         check(push.all.stream().anyMatch(m -> m.contains("today's paper failed")), "owner told the paper failed");
     }
 

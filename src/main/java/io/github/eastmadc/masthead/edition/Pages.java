@@ -32,6 +32,11 @@ public final class Pages {
     public static final String AI_FOOTER = "Written by an AI from this server's game stats. Numbers are checked; jokes are jokes.";
     public static final String PLAIN_FOOTER = "Written from this server's game stats.";
     public static final String INDEX_FILE = "index.html", PLAYERS_FILE = "players.html", OWNER_FILE = "owner.html";
+    /** The front page under a web.public-url folder ("" stays ""): what links, the QR code and the owner's push open. A web
+     * front may refuse a folder address, so they never open the folder itself. */
+    public static String paperUrl(String folderUrl) {
+        return folderUrl.isEmpty() ? "" : (folderUrl.endsWith("/") ? folderUrl : folderUrl + "/") + INDEX_FILE;
+    }
 
 
     /** The index page's CSS (production PAGE style block). */
@@ -405,7 +410,7 @@ public final class Pages {
                 .pc{scroll-margin-top:12px}
                 </style></head><body><main class="wrap">
                 """
-                + "<p><a href=\"./\">←&nbsp;back to " + paper + "</a></p>\n"
+                + "<p><a href=\"" + INDEX_FILE + "\">←&nbsp;back to " + paper + "</a></p>\n"
                 + "<header style=\"display:grid;gap:8px\"><span class=\"eyebrow\">" + paper + " · whole-season stats · updated every morning · <span style=\"white-space:nowrap\">in-game facts only</span></span>\n"
                 + "<h1>Player Cards</h1><p>" + (rows.isEmpty() ? "No cards yet: a player gets one after 10 minutes on the server."
                 : "Every player's season so far. The small <b>#</b> next to each number is that player's place on the server out of "
@@ -464,7 +469,7 @@ public final class Pages {
         String paper = Py.escape(s.paper().name()), cm = StylePrompt.commission(s);
         StringBuilder b = new StringBuilder(head("Town Survey · " + s.paper().name(), PAGE_CSS))
                 .append("\narticle li{margin-bottom:8px}\n</style></head><body><main class=\"wrap\">\n")
-                .append("<p><a href=\"./\">←&nbsp;back to ").append(paper).append("</a></p>\n")
+                .append("<p><a href=\"").append(INDEX_FILE).append("\">←&nbsp;back to ").append(paper).append("</a></p>\n")
                 .append("<header style=\"display:grid;gap:8px\"><span class=\"eyebrow\">").append(paper).append(" · ")
                 .append(Py.escape(s.construction().title())).append(" · ").append(Py.escape(Py.dayLabel(date, s.paper().british()))).append("</span>\n<h1>Town Survey</h1><p>")
                 .append(Py.escape(n == 0 ? "The register is empty." : Character.toUpperCase(cm.charAt(0)) + cm.substring(1) + "'s first full survey of the town: " + n
@@ -505,7 +510,7 @@ public final class Pages {
                 .kpi .v{font-family:var(--display);font-size:clamp(22px,7vw,30px);color:var(--diamond)} .kpi .l{font-size:14px;color:var(--muted)} a{color:var(--diamond)}
                 </style></head><body><main class="wrap">
                 """);
-        b.append("<p><a href=\"./\">←&nbsp;back to ").append(paper).append("</a></p>\n");
+        b.append("<p><a href=\"").append(INDEX_FILE).append("\">←&nbsp;back to ").append(paper).append("</a></p>\n");
         b.append("<header style=\"display:grid;gap:10px\"><span class=\"eyebrow\">").append(Py.escape(s.paper().serverName())).append(" · Server owner file · Clearance: everyone with this link</span>\n");
         b.append("<h1>Operative Debrief: ").append(O).append("</h1><div><span class=\"stamp\">CLASSIFIED</span></div>\n");
         b.append(fr ? "<p><em>chat is this real?</em> yes. Every number below is recalculated from the server every morning. No cap. Last updated "

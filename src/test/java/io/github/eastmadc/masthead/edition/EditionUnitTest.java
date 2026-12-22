@@ -947,6 +947,22 @@ public final class EditionUnitTest {
         // M4: every page asks search engines not to index or keep a copy of it
         for (String pg : List.of(back, none, richFile))
             t(pg.contains("<meta name=\"robots\" content=\"noindex, noarchive\">"), "noindex in the head: " + Py.head(pg, 200));
+        // every link between the pages names a file: a web front may refuse a folder address (".../news/" is a 404 there)
+        String surveyPage = Pages.survey(sn, com.google.gson.JsonParser.parseString(
+                "{\"survey\":[{\"permit\":1,\"kind\":\"house\",\"builders\":[\"Kai_Ore\"],\"blocks_total\":412}]}").getAsJsonObject(), upd);
+        String cardsPage = Pages.players(sn, ms, upd), surveyFront = Pages.index(sn, hidFacts, Render.SURVEY_LINK, List.of(), upd, true);
+        for (String pg : List.of(back, surveyFront, none, cardsPage, richFile, surveyPage)) {
+            java.util.regex.Matcher href = java.util.regex.Pattern.compile("href=\"([^\"]*)\"").matcher(pg);
+            while (href.find()) {
+                String to = href.group(1);   // resolved as a browser would, so "", "." and ".." count as folders too
+                t(to.startsWith("data:") || !java.net.URI.create("http://h/news/players.html").resolve(to).getPath().endsWith("/"),
+                        "a link to a folder: href=\"" + to + "\" in " + Py.head(pg, 120));
+            }
+        }
+        t(cardsPage.contains("<a href=\"#") && surveyFront.contains("href=\"survey.html\"") && surveyPage.contains("Permit #1"),
+                "the link scan saw the card jump links, the Town Survey link and a survey row");
+        for (String pg : List.of(none, cardsPage, richFile, surveyPage))
+            t(pg.contains("<a href=\"index.html\">←&nbsp;back to "), "back to the paper opens index.html: " + Py.head(pg, 200));
         for (boolean ok : new boolean[]{true, false}) {
             Settings lc = new Settings(sn.paper(), sn.tone(), new Settings.Owner("townfounder", sn.owner().deskTitle(), sn.owner().lore(), ok, sn.owner().pronoun()),
                     sn.privacy(), sn.schedule(), sn.writer(), sn.web(), sn.features(), sn.alerts());

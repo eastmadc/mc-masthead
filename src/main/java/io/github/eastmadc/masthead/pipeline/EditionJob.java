@@ -146,7 +146,7 @@ public final class EditionJob {
         if (s.web().mode().equals("off")) url = "";
         game.publicUrl = url;
         if (!url.isEmpty()) {
-            try { game.refreshQr(QrBitmap.render(url)); }
+            try { game.refreshQr(QrBitmap.render(game.paperUrl())); }
             catch (Exception e) { plugin.getLogger().warning("QR code: " + e.getMessage()); }
         }
     }
@@ -459,7 +459,7 @@ public final class EditionJob {
         o.addProperty("ai", false);
         o.addProperty("failed", true);
         o.addProperty("summary", "No paper today: every try failed (" + cap(reason, 200) + ")");
-        o.addProperty("url", s.web().publicUrl());
+        o.addProperty("url", Pages.paperUrl(s.web().publicUrl()));
         JsonArray n = new JsonArray();
         n.add("today's paper failed: " + cap(reason, 200) + ". Players still see the last paper. Try /masthead now, or check the server console.");
         o.add("notes", n);
@@ -706,7 +706,7 @@ public final class EditionJob {
         o.addProperty("date", date.toString());
         o.addProperty("ai", r.usedAi());
         o.addProperty("summary", cap(r.summary(), 400));
-        o.addProperty("url", s.web().publicUrl());
+        o.addProperty("url", Pages.paperUrl(s.web().publicUrl()));
         if (r.gate() != null && !r.gate().isEmpty()) o.addProperty("word_gate", r.gate());
         JsonArray n = new JsonArray(); notes.forEach(n::add); o.add("notes", n);
         // construction news for the owner only (big damage, build names): pushed, never printed

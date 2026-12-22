@@ -422,6 +422,19 @@ public final class MailroomTest {
         List<String> join = g.welcome(kai).stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
         check(join.get(1).equals("  [read it] [QR for your phone] [newspaper] [mail the editor]") && InGame.px(join.get(1), false) <= 320, "the join message: all four buttons fit on one line: " + join);
         check(join.size() == 4 && join.get(2).endsWith(": Kai_Ore [why?]") && join.get(3).endsWith(": Quartz_Pim [why?]"), "the join message: each award has a line of its own: " + join);
+        // [read it] (here and in the letter notice) and the QR code open the front page itself: a web front may refuse a folder
+        // address. The letter notice and the QR code need a running server, so their wiring is read from the source.
+        check(clicks(g.welcome(kai)).get(0).equals("http://paper.example/index.html"), "the join message: [read it] opens index.html: " + clicks(g.welcome(kai)));
+        g.publicUrl = "https://play.example.net:8102/news/";
+        check(g.paperUrl().equals("https://play.example.net:8102/news/index.html"), "the paper's page in a folder: " + g.paperUrl());
+        g.publicUrl = "https://play.example.net:8102/news";
+        check(g.paperUrl().equals("https://play.example.net:8102/news/index.html"), "the paper's page, no '/' at the end: " + g.paperUrl());
+        g.publicUrl = "";
+        check(g.paperUrl().isEmpty(), "no web address, no paper link: '" + g.paperUrl() + "'");
+        String ig = Files.readString(Path.of("src/main/java/io/github/eastmadc/masthead/game/InGame.java"));
+        String job = Files.readString(Path.of("src/main/java/io/github/eastmadc/masthead/pipeline/EditionJob.java"));
+        check(ig.contains("tellPrinted(p, e.printed(), paperUrl())") && job.contains("QrBitmap.render(game.paperUrl())"),
+                "the letter notice's [read it] and the QR code open the paper's page");
         for (String file : List.of("game/InGame.java", "game/Mailroom.java", "Masthead.java", "construction/BuildCommands.java")) {
             String src = Files.readString(Path.of("src/main/java/io/github/eastmadc/masthead").resolve(file));
             check(!src.contains("toLowerCase()") && !src.contains("toUpperCase()"), file + " changes case with Locale.ROOT, never the server's language");
