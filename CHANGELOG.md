@@ -2,6 +2,18 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.1.3
+
+Fixed
+- Game links, QR maps and the owner's notification open the newspaper at `index.html`. This fixes
+  404s on web servers that require a filename. Player Cards, the owner's file and Town Survey
+  link back to the same page.
+- The `url` in `last-edition.json` now includes `index.html`. Helpers should use that address directly.
+
+Upgrading
+- Keep `web.public-url` pointed at the folder, including the trailing slash.
+- The first startup redraws existing QR maps. The next edition refreshes links in the web pages.
+
 ## 1.1.2
 
 Security
