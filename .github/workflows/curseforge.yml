@@ -1,0 +1,67 @@
+name: curseforge
+# After a stable GitHub release, or by hand from main for a missing file.
+# Set CURSEFORGE_PROJECT_ID, CURSEFORGE_GAME_VERSIONS (tested names, e.g. 26.3,26.4)
+# and the CURSEFORGE_TOKEN secret before turning CURSEFORGE_ENABLED to true.
+# After any interruption check the project's files, including pending reviews, before dispatching.
+on:
+  workflow_call:
+    inputs:
+      sha256: { required: true, type: string }
+    secrets:
+      CURSEFORGE_TOKEN: { required: true }
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Stable GitHub release tag, e.g. v1.1.2', required: true, type: string }
+      sha256: { description: 'Reviewed JAR SHA-256 (lowercase)', required: true, type: string }
+      confirm: { description: 'I checked the project and versions. No file is pending or published for this tag.', required: true, type: boolean }
+permissions: { contents: read }
+jobs:
+  publish:
+    if: >-
+      github.repository == 'eastmadc/mc-masthead' && vars.CURSEFORGE_ENABLED == 'true' &&
+      github.run_attempt == '1' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm) ||
+       (github.event_name == 'push' && github.ref_type == 'tag' && github.ref_protected &&
+        github.event.created && !github.event.deleted && !contains(github.ref_name, '-')))
+    concurrency: curseforge-${{ inputs.tag || github.ref_name }}
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID }}
+      VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
+    steps:
+      - name: Verify the GitHub release and prepare its notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_EVENT_NAME != workflow_dispatch || $GITHUB_REF == refs/heads/main ]]
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $PROJECT =~ ^[1-9][0-9]*$ ]]
+          jar="Masthead-${TAG#v}.jar"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$jar" -p SHA256SUMS
+          digest=$(sha256sum "$jar" | cut -d' ' -f1)
+          [[ $digest == "$EXPECTED_SHA256" && $(<SHA256SUMS) == "$digest  $jar" ]]
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)
+            [[ $tag_sha == "$GITHUB_SHA" ]]
+          fi
+          jq -e --arg tag "$TAG" --arg jar "$jar" --arg digest "sha256:$digest" --arg versions "$VERSIONS" '
+            select(.tag_name == $tag and .draft == false and .prerelease == false and (.body | test("[^[:space:]]"))) |
+            select([.assets[] | select(.name == $jar) | .digest] == [$digest]) |
+            {changelog: .body, changelogType: "markdown", releaseType: "release", gameVersionNames: ($versions | split(","))} |
+            select(.gameVersionNames | length > 0 and length == (unique | length) and all(.[]; test("^[0-9]+([.][0-9]+){1,2}$")))
+          ' release.json > metadata.json
+          echo "$digest  $jar"
+      - name: Upload the verified JAR once
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CURSEFORGE_TOKEN:?Missing CurseForge upload token}"
+          status=$(curl -q -fsS --max-time 120 -o response.json -w '%{http_code}' --header @- <<<"X-Api-Token: $CURSEFORGE_TOKEN" \
+            -F 'metadata=<metadata.json;type=application/json' -F "file=@Masthead-${TAG#v}.jar;type=application/java-archive" \
+            "https://minecraft.curseforge.com/api/projects/$PROJECT/upload-file")
+          [[ $status == 2?? ]]
+          jq -se 'select(length == 1) | .[0].id | select(type == "number" and . > 0 and . == floor)' response.json
