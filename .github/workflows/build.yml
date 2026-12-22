@@ -14,18 +14,60 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: masthead, path: "build/Masthead-*.jar\nbuild/SHA256SUMS" }
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      github.repository == 'eastmadc/mc-masthead' && github.event_name == 'push' &&
+      github.event.created && !github.event.deleted && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
     permissions: { contents: write }
+    outputs:
+      sha256: ${{ steps.publish.outputs.sha256 }}
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with: { name: masthead }
       # the release text is the version's CHANGELOG.md section (Hangar copies it); GitHub's generated notes if it has none.
       # a tag with a "-" in it (v1.0.0-rc.1) is a pre-release; v1.0.0 is not
-      - run: |
-          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_REF_NAME" --jq .content | base64 -d \
+      - id: publish
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
+          [[ $tag_sha == "$GITHUB_SHA" ]]
+          jar="Masthead-${GITHUB_REF_NAME#v}.jar"
+          digest=$(sha256sum "$jar" | cut -d' ' -f1)
+          [[ $(<SHA256SUMS) == "$digest  $jar" ]]
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 -d \
             | awk -v h="## ${GITHUB_REF_NAME#v}" '$0 == h { f = 1; next } /^## / { f = 0 } f' > notes.md
-          if grep -q '[^[:space:]]' notes.md; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" Masthead-*.jar SHA256SUMS $(case "$GITHUB_REF_NAME" in *-*) echo --prerelease;; esac) --title "Masthead ${GITHUB_REF_NAME#v}" "${notes[@]}" --verify-tag -R "$GITHUB_REPOSITORY"
+          if grep -q '[^[:space:]]' notes.md; then options=(--notes-file notes.md); else options=(--generate-notes); fi
+          if [[ $GITHUB_REF_NAME == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "$jar" SHA256SUMS --title "Masthead ${GITHUB_REF_NAME#v}" \
+            "${options[@]}" --verify-tag -R "$GITHUB_REPOSITORY"
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
         env: { GH_TOKEN: "${{ github.token }}" }
+
+  # Before adopting this workflow, restrict v* tag creation to trusted maintainers and block tag changes and deletion.
+  unprotected-tag:
+    needs: release
+    if: ${{ !github.ref_protected && !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::GitHub release created. Protect v* tags for automatic publishing. Check the release and run hangar and any enabled curseforge workflow from main."
+          exit 1
+  hangar:
+    needs: release
+    if: github.ref_protected && !contains(github.ref_name, '-')
+    uses: ./.github/workflows/hangar.yml
+    with: { sha256: "${{ needs.release.outputs.sha256 }}" }
+    secrets:
+      HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+  curseforge:
+    needs: release
+    if: >-
+      github.ref_protected && !contains(github.ref_name, '-') &&
+      vars.CURSEFORGE_ENABLED == 'true' && github.run_attempt == '1'
+    uses: ./.github/workflows/curseforge.yml
+    with: { sha256: "${{ needs.release.outputs.sha256 }}" }
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
