@@ -11,11 +11,11 @@ Fixed
 - Players with a Bedrock name such as `.Alex` can use `/stats`. The roster includes players who stayed connected between editions and logged at least a minute of play.
 - The editor corrects terms like “guys” in replies and checks for guesses about named players. If a reply still guesses, the letter is held and not tried again. A name like Ethan no longer matches the middle of “more than”. Hiding Ethan may now miss nicknames such as `Ethan99`.
 - The paper trims loose text before the first block and separate plain closing notes before checking a draft. Tagged lead stories stay intact. The writer can correct a filtered word before the plain edition runs. With a paid writer that can mean up to two extra paid drafts per edition attempt.
-- A server stop during a paid AI call no longer turns the AI writer off when the price is known. Masthead counts its highest estimate for that call once and may then pay for a new try, within the monthly budget. If Masthead has no price for the model, the writer still locks.
+- A server stop during a paid AI call no longer turns the AI writer off when the price is known. With a positive monthly budget, Masthead counts its highest estimate for that call once and checks the budget before another paid attempt. If Masthead has no price for the model, the writer still locks.
 - If fetching a finished Anthropic batch fails with an HTTP error, Masthead counts the maximum batch cost before it checks the budget for a normal call.
 
 Changed
-- A spending ledger with a month in the future, for example after a wrong server clock, now blocks paid calls until you follow [the recovery steps](https://github.com/eastmadc/mc-masthead/blob/v1.1.4/docs/LEDGER-RECOVERY.md).
+- With a positive monthly budget, a spending ledger with a month in the future, for example after a wrong server clock, now blocks paid calls until you follow [the recovery steps](https://github.com/eastmadc/mc-masthead/blob/v1.1.4/docs/LEDGER-RECOVERY.md).
 - Removed Paper 26.1 from the Hangar version list. Our 26.1 tests covered 26.1.1 and 26.1.2.
 - The README and the Hangar page tell server owners which privacy settings to check.
 - The JAR now uses a fixed timestamp so the commit date no longer changes its checksum.
