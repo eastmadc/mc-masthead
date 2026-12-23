@@ -72,14 +72,12 @@ Masthead can use AI to write the paper. Here is exactly how:
   not check every small number or sentence.
 - **What the AI sees.** Player names and their game stats for the day, and letters with the sender's name. Never IP
   addresses and never the position of a build. Letters that match a short built-in list of worry phrases, and
-  letters or tips that name a hidden player, are never sent. Every other letter is sent, including ones the AI
+  letters or tips that name a hidden player as a whole word, are never sent. Every other letter can be sent, including ones the AI
   editor then flags as worried.
 - **Players under 18.** If your players are under 18, check your AI provider's rules for products used by minors: you
   are the operator. Or use a model on your own machine.
 - **A spend limit.** `writer.monthly-budget-usd` (default $10) stops paid AI for the rest of the month when it is
   reached. Also set a limit with your AI provider.
-- **How it was made.** Masthead's code was written with help from AI coding tools. The icon was made with an AI image
-  tool.
 
 ### What leaves your server
 
@@ -88,7 +86,7 @@ Masthead has no telemetry, no update check and no bStats.
 | Where it goes | When | What |
 |---|---|---|
 | Maven Central (or Paper's mirror) | First start, every mode | A download of one library (`anthropic-java` 3.25.0) and its parts. Nothing about your server is sent. |
-| Your AI provider (or whatever your own program contacts) | Only with an AI writer | The day's facts (player names, stats, deaths, PvP, blotter names and counts, build counts, your owner column notes). Letters with the sender's name, and news tips without it. Letters that match a short built-in list of worry phrases, and letters or tips that name a hidden player, are never sent; every other letter is. |
+| Your AI provider (or whatever your own program contacts) | Only with an AI writer | The day's facts (player names, stats, deaths, PvP, blotter names and counts, build counts, your owner column notes). Letters with the sender's name, and news tips without it. Letters that match a short built-in list of worry phrases, and letters or tips that name a hidden player as a whole word, are never sent; every other letter can be. |
 | Your ntfy topic or Discord webhook | Only if you set alerts | A short summary when the paper is out, the names of yesterday's readers and letter counts. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`, never for hidden players) and new or cleared build names with their builders. An alert when a letter sounds worried; the writer's name goes to ntfy only, never to Discord. |
 
 IP addresses never leave the server. The alerts name players, so keep the Discord channel private and the ntfy topic
@@ -101,6 +99,10 @@ long and random.
 3. Run `/masthead reload`, then `/masthead now` to print today's paper.
 
 After that the paper comes out every day at `schedule.time` (05:30 by default).
+
+**Check privacy before you share the address.** If you or your players have concerns, it is up to you to set Masthead
+up for them: start with `privacy.hide-players`, `privacy.never-mention` and the switches under `features`. They cover
+only Masthead: other plugins, such as a live map, have their own settings.
 
 **The web page is open from the first start.** Anyone who can reach port 8150 on the machine can read the paper and
 a stat card for every player with 10 minutes or more of play. It has no password. To keep it closed from the start,
@@ -124,7 +126,7 @@ On a fresh install the console prints three warnings (two `Mailroom is off: ...`
   host blocks outbound downloads, Masthead will not load.
 - A free port for the web page (8150 by default), or another web server to put the pages in, or no web page.
 
-Tested on a running server: Paper 1.21.8 and Paper 1.21.11 on Java 21, Paper 26.3, Purpur 26.3, Paper 26.4 and Paper 26.4.1 on Java 25.
+Tested on a running server: Paper 1.21.8 and Paper 1.21.11 on Java 21, Paper 26.3, Purpur 26.3, Paper 26.4 and Paper 26.4.1 on Java 25. Some of these runs used an earlier Masthead version.
 
 ### Commands
 

@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  * batch is then deleted (best effort): Anthropic otherwise keeps it, with the whole prompt and the paper, for 29 days.
  *
  * <p>Money: every reply's usage (usage.iterations when present, so fallback attempts count) is priced from
- * {@link #PRICES} and added to the {@link Spend} ledger; {@link Spend#check()} runs before each call.
+ * {@link #PRICES} and added to the {@link Spend} ledger; {@link Spend#check(double)} runs before each call.
  *
  * <p>Retries (ours, SDK retries off so one policy applies): 408/409/429/5xx and connection errors, up to
  * {@link #MAX_ATTEMPTS} attempts with backoff (honouring retry-after), all inside the caller's timeout. Other 4xx throw at
@@ -152,7 +152,7 @@ public final class AnthropicWriter implements Writer {
         BatchCreateParams params = batchParams(system, user);
         RequestOptions o = RequestOptions.builder().timeout(Duration.ofSeconds(60)).build();
         String id = null;
-        if (spend != null) spend.check();
+        reserve(system, user, true);
         try {
             try {
                 id = c.beta().messages().batches().create(params, o).id();
@@ -200,8 +200,8 @@ public final class AnthropicWriter implements Writer {
                 // rejected batch creation / no connection: no batch to bill. Sent with no answer: a batch may exist, count the most it can cost
                 if (spend != null && id == null)
                     spend.addPaid(e instanceof AnthropicServiceException || notSent(e) ? 0 : worstCase(system, user, true), log);
-                // the batch ended and the connection dropped while its results were fetched (the only call here that lets one through): same
-                else if (spend != null && (e instanceof AnthropicIoException || e instanceof AnthropicRetryableException))
+                // A failed results fetch can still mean a billed batch, even if the server returned an HTTP error.
+                else if (spend != null && (e instanceof AnthropicServiceException || e instanceof AnthropicIoException || e instanceof AnthropicRetryableException))
                     spend.addPaid(worstCase(system, user, true), log);
                 if (log != null) log.warning("Anthropic batch failed (" + describe(e) + "); making a normal call");
             }
@@ -233,7 +233,7 @@ public final class AnthropicWriter implements Writer {
             Exception failure;
             long retryAfterMs = -1;
             RequestOptions options = RequestOptions.builder().timeout(Duration.ofNanos(left)).build();
-            if (spend != null) spend.check();   // every attempt, including after a billed timeout
+            reserve(system, user, false);   // every attempt, including after a billed timeout
             try {
                 BetaMessage m = c.beta().messages().create(params, options);
                 return extract(m, false);
@@ -279,6 +279,12 @@ public final class AnthropicWriter implements Writer {
                     + (batched ? " batch" : "") + String.format(java.util.Locale.ROOT, " cost=$%.4f", usd));
         }
         return text;
+    }
+
+    private void reserve(String system, String user, boolean batched) throws IOException {
+        if (spend == null || !spend.on()) return;
+        if (PRICES.keySet().stream().anyMatch(model::startsWith)) spend.check(worstCase(system, user, batched));
+        else spend.check();
     }
 
     /** The most one call can cost: every prompt character a token at the cache-write price, plus max_tokens of output. */

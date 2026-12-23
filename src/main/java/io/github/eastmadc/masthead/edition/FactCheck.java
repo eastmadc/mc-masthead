@@ -280,6 +280,7 @@ public final class FactCheck {
         out.addAll(textProblems(text, settings, names, lift));
         if (ConstructionGate.on(settings)) out.addAll(ConstructionGate.problems(data, draftHtml, settings));
         if (settings != null) {   // the paper's own titles ("Fumble of the Day") are never a claim or a slang word
+            if (!WordGate.bad(text, names, false, StylePrompt.language(settings)).isEmpty()) out.add("word filter");
             String own = Lexicon.withoutTitles(settings, text);
             out.addAll(Lexicon.claimProblems(settings, data, own, names));   // slang never invents a play
             out.addAll(Lexicon.tierProblems(settings, own, names));   // no word above tone.audience

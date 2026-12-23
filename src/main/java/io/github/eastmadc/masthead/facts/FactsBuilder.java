@@ -214,6 +214,7 @@ public final class FactsBuilder {
 
         LinkedHashSet<String> on = new LinkedHashSet<>(ev.joined);   // blotter actors were online too
         blot.forEach(e -> on.add(e.by));
+        on.addAll(today.keySet());   // a session can span the edition boundary without a new join
         List<String> playersOn = namesOk(on, players);
 
         JsonObject data = new JsonObject();

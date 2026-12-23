@@ -61,6 +61,7 @@ import java.util.LinkedHashMap;
  * so nothing in it can create links or run commands.
  */
 public final class InGame implements Listener, TabCompleter, CommandExecutor {
+    private static final String PLAYER_NAME = "\\.?[A-Za-z0-9_]{3,16}";
 
     record Award(String winner, List<String> reasons) {}
     record Section(String heading, List<String> paragraphs) {}
@@ -210,7 +211,7 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
             for (JsonElement e : pa)
                 if (e instanceof JsonObject po && printed.size() < 100) {
                     String n = str(po, "name", 16), k = str(po, "kind", 8), d = str(po, "date", 10);
-                    if (n.matches("\\.?[A-Za-z0-9_]{3,16}") && (k.equals("letter") || k.equals("tip")) && d.matches("\\d{4}-\\d\\d-\\d\\d"))
+                    if (n.matches(PLAYER_NAME) && (k.equals("letter") || k.equals("tip")) && d.matches("\\d{4}-\\d\\d-\\d\\d"))
                         printed.add(new Mailroom.Printed(n, k, d));
                 }
         return new Edition(str(o, "date", 10), str(o, "label", 60), str(o, "title", 80),
@@ -635,7 +636,7 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
             if (!(sender instanceof Player p)) { sender.sendMessage("Usage: stats <player>"); return; }
             who = p.getName();
         }
-        if (!who.matches("[A-Za-z0-9_]{3,16}")) { sender.sendMessage(Component.text("That isn't a Minecraft name.", NamedTextColor.RED)); return; }
+        if (!who.matches(PLAYER_NAME)) { sender.sendMessage(Component.text("That isn't a Minecraft name.", NamedTextColor.RED)); return; }
         Component nobody = Component.text("Nobody called " + who + " has played here yet.", NamedTextColor.GRAY);
         boolean self = sender instanceof Player p && p.getName().equalsIgnoreCase(who);
         if (hidden(who) && !self) { sender.sendMessage(nobody); return; }   // privacy.hide-players: their own /stats only

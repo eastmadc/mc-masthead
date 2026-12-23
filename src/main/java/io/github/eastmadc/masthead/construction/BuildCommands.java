@@ -61,8 +61,10 @@ final class BuildCommands {
                 level(p, "public");
                 say(p, "Done. The paper may describe your builds (never where).");
             }
-            case "secret" -> { site(p, "secret", null); say(p, "Got it. The paper won't mention that build."); }
-            case "unsecret" -> { site(p, "unsecret", null); say(p, "That build can be in the paper again."); }
+            case "secret", "unsecret" -> {
+                if (!site(p, sub, null)) say(p, "Stand in that build in survival mode and type it again.");
+                else say(p, sub.equals("secret") ? "Got it. The paper won't mention that build." : "That build can be in the paper again.");
+            }
             case "done" -> { site(p, "done", null); say(p, "Ribbon cutting scheduled. Someone find the big scissors."); }
             case "kind" -> {
                 String k = rest.toLowerCase(Locale.ROOT).replace(' ', '_');
@@ -113,14 +115,19 @@ final class BuildCommands {
         c.request(RawLine.request(p.getUniqueId(), level, null, null, null, null));
     }
 
-    /** A build request carries the 4-block cube the player stands in (the fold looks there first). */
-    private void site(Player p, String op, String value) {
+    /** Privacy requests require the player's 4-block cube. Other commands can use the most recent build. */
+    private boolean site(Player p, String op, String value) {
         boolean vanished = false;
         if (p.hasMetadata("vanished")) for (MetadataValue v : p.getMetadata("vanished")) if (v.asBoolean()) vanished = true;
-        if (!positionOk(p.getGameMode(), vanished)) { c.request(RawLine.request(p.getUniqueId(), op, null, null, value, null)); return; }
+        if (!positionOk(p.getGameMode(), vanished)) {
+            if (op.equals("secret") || op.equals("unsecret")) return false;
+            c.request(RawLine.request(p.getUniqueId(), op, null, null, value, null));
+            return true;
+        }
         Location l = p.getLocation();
         long cube = SiteIndex.cubeKey(l.getBlockX() >> 2, l.getBlockY() >> 2, l.getBlockZ() >> 2);
         c.request(RawLine.request(p.getUniqueId(), op, l.getWorld().getUID(), cube, value, null));
+        return true;
     }
 
     /** Every name a build name may not contain: players who have been on the server, online players and hidden names. */

@@ -190,6 +190,25 @@ public final class OpenAiCompatibleWriterTest {
             } finally { replies.clear(); }
             System.out.println("ok malformed/oversized success: free local settles at $0, priced remains pending; compatibility retry checks the ledger");
 
+            for (double price : List.of(3.0, 0.0)) {
+                Path f = dir.resolve("restart-" + price + ".json");
+                var snapshot = new java.util.concurrent.atomic.AtomicReference<JsonObject>();
+                onRequest = () -> {
+                    try { snapshot.set(JsonParser.parseString(Files.readString(f)).getAsJsonObject()); }
+                    catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+                };
+                replies.add(new Canned(200, reply("stop", "ok", null, ""), null));
+                Spend s = new Spend(f, 10, null);
+                try (OpenAiCompatibleWriter w = new OpenAiCompatibleWriter(cfg(base, KEY, "", "{}", price, price), log, s)) {
+                    w.write("s", "u", Duration.ofSeconds(30));
+                    snapshot.get().addProperty("serverStart", 1L);
+                    Files.writeString(f, snapshot.get().toString());
+                    s.check();
+                    check(Math.abs(usd(f) - w.worstCase("s", "u")) < 1e-10, "priced and free local restart");
+                    s.add(0);
+                } finally { onRequest = null; }
+            }
+
             // 8. tokens x configured price when the server reports no cost; no key = no Authorization header
             Files.deleteIfExists(ledger);
             seen.clear();

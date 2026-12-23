@@ -1,14 +1,21 @@
 package io.github.eastmadc.masthead.collect;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -16,11 +23,14 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerBedEnterEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitScheduler;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
@@ -85,7 +95,7 @@ public final class BlotterOwnerTest {
         set(b, "plugin", plugin);
         set(b, "ownerKey", new NamespacedKey("masthead", "placed_by"));
         Map<String, Long> counts = new java.util.LinkedHashMap<>();
-        Map<UUID, Location> homes = new HashMap<>();
+        Map<UUID, Location> homes = new java.util.LinkedHashMap<>();
         Map<UUID, String> names = new HashMap<>();
         set(b, "counts", counts);
         set(b, "homes", homes);
@@ -153,9 +163,54 @@ public final class BlotterOwnerTest {
         b.onOpen(new InventoryOpenEvent(fake(InventoryView.class, Map.of("getPlayer", a -> pb, "getTopInventory", a -> inv5))));
         t(counts.size() == 1, "a hopper placed by someone else does not make the owner's chest a farm chest: " + counts);
         counts.clear();
-        // tamed animals have a real owner (Tameable.getOwner): riding or leashing someone's animal is a line; your own is not
+        Player pa = player("Player_A", aId);
+        // Finish the file read immediately, but let the test choose when its main-thread callback runs.
+        List<Player> online = new ArrayList<>();
+        List<OfflinePlayer> saved = new ArrayList<>();
+        List<Runnable> pending = new ArrayList<>();
+        BukkitScheduler scheduler = fake(BukkitScheduler.class, Map.of(
+                "runTaskAsynchronously", a -> { ((Runnable) a[1]).run(); return null; },
+                "runTask", a -> { pending.add((Runnable) a[1]); return null; }));
+        Field server = Bukkit.class.getDeclaredField("server");
+        server.setAccessible(true);
+        Object original = server.get(null);
+        server.set(null, fake(Server.class, Map.of("getOnlinePlayers", a -> online, "getScheduler", a -> scheduler,
+                "getOfflinePlayers", a -> saved.toArray(OfflinePlayer[]::new),
+                "getPlayer", a -> online.stream().filter(p -> p.getUniqueId().equals(a[0])).findFirst().orElse(null))));
+        // #1: A's head is at x=100, B's at x=101. Test both halves and both orders.
+        Location aHome = new Location(w, 100, 64, 100);
+        Location bHome = new Location(w, 101, 64, 100);
+        for (boolean bFirst : List.of(false, true)) {
+            for (Bed.Part part : Bed.Part.values()) {
+                homes.clear();
+                if (bFirst) homes.put(bId, bHome);
+                homes.put(aId, aHome);
+                homes.put(bId, bHome);
+                String which = part + (bFirst ? " B first" : " A first");
+                Block bed = bed(w, part, bFirst ? BlockFace.NORTH : BlockFace.EAST);
+                b.onBreak(new BlockBreakEvent(bed, pa));
+                t(counts.isEmpty(), "#1 own bed " + which + " " + counts);
+                counts.clear();
+                b.onBreak(new BlockBreakEvent(bed, pb));
+                t(counts.equals(Map.of("broke_bed\tPlayer_B\tPlayer_A\t", 1L)), "#1 other's bed " + which + " " + counts);
+                counts.clear();
+                homes.put(bId, aHome);
+                b.onBreak(new BlockBreakEvent(bed, pa));
+                t(counts.isEmpty(), "#1 shared bed " + which + " " + counts);
+                counts.clear();
+                homes.remove(aId);
+                homes.put(bId, bHome);
+                b.onBreak(new BlockBreakEvent(bed, pa));
+                t(counts.isEmpty(), "#1 unused bed beside B's " + which + " " + counts);
+                counts.clear();
+            }
+        }
+        homes.put(aId, new Location(fake(World.class, Map.of()), 100, 64, 100));
+        homes.put(bId, new Location(w, 100, 65, 100));
+        b.onBreak(new BlockBreakEvent(bed(w, Bed.Part.HEAD, BlockFace.NORTH), player("Player_C", UUID.randomUUID())));
+        t(counts.isEmpty(), "#1 same x,z on a different floor or world " + counts);
         counts.clear();
-        org.bukkit.entity.Player pa = player("Player_A", aId);
+        // tamed animals have a real owner (Tameable.getOwner): riding or leashing someone's animal is a line; your own is not
         org.bukkit.entity.Horse horse = fake(org.bukkit.entity.Horse.class, Map.of("isTamed", a -> true, "getOwner", a -> pa,
                 "getType", a -> org.bukkit.entity.EntityType.HORSE));
         org.bukkit.entity.Wolf wolf = fake(org.bukkit.entity.Wolf.class, Map.of("isTamed", a -> true, "getOwner", a -> pa,
@@ -193,9 +248,109 @@ public final class BlotterOwnerTest {
         t(counts.keySet().equals(java.util.Set.of("bonked\tPlayer_A\tPlayer_B\tarrow", "bonked\tPlayer_A\tPlayer_B\ttrident",
                 "bonked\tPlayer_A\tPlayer_B\twind_charge", "snowballed\tPlayer_A\tPlayer_B\t")), "arrow, trident and a thrown stand-in that hurt: bonked; a snowball: snowballed only " + counts);
         t(logged.isEmpty(), "no handler failed quietly " + logged);
+        counts.clear();
+        changingBeds(b, counts, online, saved, pending, logged);
+        server.set(null, original);
 
         if (fails > 0) { System.out.println(fails + " failed"); System.exit(1); }
         System.out.println("BlotterOwnerTest: ok");
+    }
+
+    static <T extends OfflinePlayer> T at(Class<T> type, UUID id, String name, Location home) {
+        return fake(type, Map.of("getUniqueId", a -> id, "getName", a -> name, "getRespawnLocation", a -> {
+            if (a == null || !Boolean.FALSE.equals(a[0])) throw new AssertionError("spawn read may load chunks");
+            return home;
+        }));
+    }
+
+    // Dispatch by event type so the same tests run on the version without a quit listener.
+    static void quit(Blotter b, Player player) throws Exception {
+        for (var method : Blotter.class.getMethods()) {
+            EventHandler handler = method.getAnnotation(EventHandler.class);
+            if (handler != null && handler.priority() == EventPriority.MONITOR && method.getParameterCount() == 1
+                    && method.getParameterTypes()[0] == PlayerQuitEvent.class) {
+                method.invoke(b, new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
+            }
+        }
+    }
+
+    static void checkBreak(Blotter b, Map<String, Long> counts, Block bed, Player breaker, String owner, String what) {
+        b.onBreak(new BlockBreakEvent(bed, breaker));
+        t(owner == null ? counts.isEmpty() : counts.equals(Map.of("broke_bed\t" + breaker.getName() + "\t" + owner + "\t", 1L)), what + " " + counts);
+        counts.clear();
+    }
+
+    static void changingBeds(Blotter b, Map<String, Long> counts, List<Player> online, List<OfflinePlayer> saved,
+                             List<Runnable> pending, List<String> logged) throws Exception {
+        World w = fake(World.class, Map.of());
+        Location old = new Location(w, 100, 64, 100), now = new Location(w, 110, 64, 100);
+        Block oldBed = bed(w, Bed.Part.HEAD, BlockFace.NORTH), newBed = bed(w, Bed.Part.HEAD, BlockFace.NORTH, 110);
+        UUID id = UUID.randomUUID();
+        Player owner = at(Player.class, id, "Owner", now);
+        Player visitor = player("Visitor", UUID.randomUUID());
+        saved.add(at(OfflinePlayer.class, id, "Owner", old));
+        b.refreshHomes();
+        pending.removeFirst().run();
+        checkBreak(b, counts, oldBed, visitor, "Owner", "saved bed before the move");
+
+        b.refreshHomes();
+        quit(b, owner);
+        checkBreak(b, counts, oldBed, visitor, null, "move and quit before timer: old bed unused");
+        checkBreak(b, counts, newBed, visitor, "Owner", "move and quit before timer: new bed named");
+        pending.removeFirst().run();
+        checkBreak(b, counts, newBed, visitor, "Owner", "late file read cannot undo a move and quit");
+        b.refreshHomes();
+        quit(b, owner);
+        pending.removeFirst().run();
+        checkBreak(b, counts, newBed, visitor, "Owner", "quit confirming the cached point still beats a stale file");
+        quit(b, at(Player.class, id, "Owner", null));
+        checkBreak(b, counts, newBed, visitor, null, "cleared spawn on quit");
+        UUID first = UUID.randomUUID();
+        quit(b, at(Player.class, first, "First", now));
+        checkBreak(b, counts, newBed, visitor, "First", "first bed and quit before timer");
+        quit(b, at(Player.class, first, "First", null));
+
+        b.refreshHomes();
+        pending.removeFirst().run();
+        Player guest = at(Player.class, UUID.randomUUID(), "Guest", old);
+        online.add(guest);
+        checkBreak(b, counts, oldBed, guest, null, "guest now shares the bed: no line for the guest");
+        checkBreak(b, counts, oldBed, visitor, null, "guest now shares the bed: no single owner");
+        online.set(0, at(Player.class, guest.getUniqueId(), "Guest", null));
+        online.add(owner);
+        checkBreak(b, counts, newBed, visitor, "Owner", "online move seconds ago: new bed named");
+        checkBreak(b, counts, oldBed, visitor, null, "online move seconds ago: old bed unused");
+        online.set(1, at(Player.class, id, "Returned", old));
+        b.onBed(new PlayerBedEnterEvent(visitor, oldBed, PlayerBedEnterEvent.BedEnterResult.OK));
+        t(counts.equals(Map.of("slept_in_bed\tVisitor\tReturned\t", 1L)), "entry sees an online move back " + counts);
+        counts.clear();
+        t(logged.isEmpty(), "bed handlers completed without errors " + logged);
+
+        Map<String, Function<Object[], Object>> bad = Map.of("getName", a -> "Broken", "getUniqueId", a -> guest.getUniqueId(),
+                "getRespawnLocation", a -> { throw new IllegalStateException("unreadable spawn"); });
+        online.set(0, fake(Player.class, bad));
+        online.set(1, owner);
+        b.onBreak(new BlockBreakEvent(fake(Block.class, Map.of("getType", a -> Material.STONE)), visitor));
+        t(logged.isEmpty(), "breaking stone reads no spawn points " + logged);
+        checkBreak(b, counts, newBed, visitor, "Owner", "unreadable player does not block a later online move");
+        online.clear();
+        saved.set(0, at(OfflinePlayer.class, id, "Renamed", old));
+        saved.add(0, fake(OfflinePlayer.class, bad));
+        b.refreshHomes();
+        pending.forEach(Runnable::run);
+        checkBreak(b, counts, oldBed, visitor, "Renamed", "unreadable saved player does not block the next one");
+    }
+
+    static Block bed(World world, Bed.Part part, BlockFace facing) {
+        return bed(world, part, facing, 100);
+    }
+
+    static Block bed(World world, Bed.Part part, BlockFace facing, int headX) {
+        int x = part == Bed.Part.FOOT && facing == BlockFace.EAST ? headX - 1 : headX;
+        int z = part == Bed.Part.FOOT && facing == BlockFace.NORTH ? 101 : 100;
+        Bed data = fake(Bed.class, Map.of("getPart", a -> part, "getFacing", a -> facing));
+        return fake(Block.class, Map.of("getWorld", a -> world, "getBlockData", a -> data,
+                "getX", a -> x, "getY", a -> 64, "getZ", a -> z, "getLocation", a -> new Location(world, x, 64, z)));
     }
 
     static <T extends Projectile> T shot(Class<T> c, EntityType type, Player by) {

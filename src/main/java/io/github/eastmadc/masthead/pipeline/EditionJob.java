@@ -284,8 +284,8 @@ public final class EditionJob {
                     long p0 = nanoTime.getAsLong();
                     try { draft = w.writePaper(system, user, timeout); }
                     finally { batchWait = Math.max(0, nanoTime.getAsLong() - p0); }
-                    String raw = draft;
-                    draft = FactCheck.neutral(facts, draft, s);   // a guessed gender is swapped for they/them, never a reason to refuse
+                    String raw = Render.article(draft);
+                    draft = FactCheck.neutral(facts, raw, s);
                     if (draft != null && !draft.equals(raw)) notes.add("gender words swapped for they/them");
                     List<String> problems = FactCheck.problems(facts, draft, date, s);
                     if (!problems.isEmpty()) {
@@ -297,7 +297,7 @@ public final class EditionJob {
                         try {
                             for (int t = 0; t < 2 && !again.isEmpty(); t++) {
                                 String note = t == 0 ? fix : fix.replace(FactCheck.line(problems), seen);
-                                second = FactCheck.neutral(facts, w.write(system, user + note, timeout), s);
+                                second = FactCheck.neutral(facts, Render.article(w.write(system, user + note, timeout)), s);
                                 again = FactCheck.problems(facts, second, date, s);
                                 if (!again.isEmpty()) seen = seen + "; " + FactCheck.line(again);
                             }
@@ -441,6 +441,7 @@ public final class EditionJob {
                 + " (a number right after x, y or z, three numbers joined by slashes, the word at followed by two numbers, numbers in parentheses or with"
                 + " minus signs): rewrite every number next to its word. \"claim\" problems quote a word that says a play happened when the data doesn't"
                 + " show it: remove it. \"floor\" and \"family\" problems quote a word the paper never prints: remove it."
+                + " \"word filter\" means a word broke the paper's language rules. Rephrase it without swearing."
                 + " \"gender\" problems quote a he/she word next to a player's name, or a word like man or guy: use the username or they/them. \"removed\" problems quote"
                 + " a word this paper may not use: remove it.)"
                 + (ConstructionGate.on(s) ? "\n" + ConstructionGate.REWRITE_NOTE : "")

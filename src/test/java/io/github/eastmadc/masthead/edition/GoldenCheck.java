@@ -70,6 +70,8 @@ public final class GoldenCheck {
             r("U1 stat reasons skipped: the next reason moves up", "UpgradeTest (U1 Awards on a rebase day)", WEEKLY, "^\\+ (DATA\\.)?(awards\\.golden_egg|coolest)\\.reasons\\[\\] = \"flew 1,500 m with an elytra\"$"),
             r("U1 stat reasons skipped: the winner's reasons line", "UpgradeTest (U1 Awards on a rebase day)", WEEKLY,
                     "^[-+] (<p>|sections\\[\\]\\.p\\[\\] = \")Alice_1: unlocked the achievement \\[Sky(&#x27;|')s the Limit\\]; (mined 7 diamond ore; killed 104 mobs|killed 104 mobs; flew 1,500 m with an elytra)(</p>|\")$"),
+            r("1.1.3 links back to index.html", "EditionUnitTest (back to the paper)", "^render/(owner|players)\\.html$",
+                    "^(- <a href=\"\\./\"|\\+ <a href=\"index\\.html\")>←&nbsp;back to The Daily Cluck</a>$"),
             r("A6 the owner Other kills row", "EditionUnitTest (A6)", "^render/owner\\.html$", "^\\+ (<tr>|</tr>|<td>Other kills</td>|<td>iron golem 82, rabbit 34</td>)$"),
             r("C3, C4 the watch animal's plural and capitals", "EditionUnitTest (Wanted by the, watchTitle)", "-fish\\.txt$",
                     "^[-+] .*(Tropical_fish Watch|Tropical Fish Watch|happened to (tropical_fishes|tropical fish) today)"),

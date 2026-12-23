@@ -31,6 +31,7 @@ public final class AnthropicWriterTest {
     static final List<Seen> seen = new ArrayList<>();
     static final String KEY = "sk-ant-api03-test-not-a-real-key";
     static volatile String batchStatus = "ended";   // what GET /v1/messages/batches/{id} answers
+    static volatile int resultsStatus = 200;
     static volatile String batchResult = "";        // one JSONL line for .../results
     static volatile boolean endOnCancel = false;     // C5: a batch that still finishes after it is cancelled
     static volatile long delayMs = 0;                // SO-4: the next normal call answers this late
@@ -58,7 +59,7 @@ public final class AnthropicWriterTest {
                 if (path.equals("/v1/messages/batches") && onBatchCreate != null) onBatchCreate.run();
                 if (path.endsWith("/cancel") && endOnCancel) batchStatus = "ended";
                 String st = path.endsWith("/cancel") ? "canceling" : path.equals("/v1/messages/batches") ? "in_progress" : batchStatus;
-                c = path.endsWith("/results") ? new Canned(200, batchResult, null) : new Canned(200, batch(st), null);
+                c = path.endsWith("/results") ? new Canned(resultsStatus, batchResult, null) : new Canned(200, batch(st), null);
             } else {
                 if (onMessageCreate != null) onMessageCreate.run();
                 long d = delayMs;
@@ -186,6 +187,7 @@ public final class AnthropicWriterTest {
             batchTests(base, log);
             budgetTests(base, log);
             keyFileTests(base, log);
+            restartTests(base, log);
         } finally {
             srv.stop(0);
         }
@@ -364,22 +366,41 @@ public final class AnthropicWriterTest {
             check(Math.abs(usd(dropLedger) - b0 - one - w.worstCase("s", "u", false)) < 1e-9 && dropSpend.locked() == null,
                     "W2: the unanswered call is counted at its worst case, nothing left pending: " + java.nio.file.Files.readString(dropLedger));
         }
-        // the batch ended and the connection dropped while its results were fetched: it may be billed, so the same rule
-        b0 = usd(dropLedger);
-        seen.clear();
+        // Failure to read the result of a finished batch does not mean it was free.
         String wasStatus = batchStatus;
+        String wasResult = batchResult;
         batchStatus = "ended";
-        batchResult = "{\"custom_id\":\"paper\",\"result\":{\"type\":\"succeeded\",\"message\":" + message("end_turn", "batched paper", null) + "}}\n";
-        hangUpOn = "/v1/messages/batches/msgbatch_test/results";
-        replies.add(new Canned(200, message("end_turn", "normal paper", null), null));
-        try (AnthropicWriter w = batchWriter(base, log, dropSpend)) {
-            check(w.writePaper("s", "u", Duration.ofSeconds(30)).equals("normal paper") && paths().contains("/v1/messages/batches/msgbatch_test/results"),
-                    "W2: normal call after the batch results got no answer: " + paths());
-            check(Math.abs(usd(dropLedger) - b0 - one - w.worstCase("s", "u", true)) < 1e-9 && dropSpend.locked() == null,
-                    "W2: the batch whose results got no answer is counted at its worst case, nothing left pending: " + java.nio.file.Files.readString(dropLedger));
+        String results = "/v1/messages/batches/msgbatch_test/results";
+        try {
+            for (int status : List.of(200, 429, 500, 529)) {
+                b0 = usd(dropLedger);
+                seen.clear();
+                resultsStatus = status;
+                if (status == 200) hangUpOn = results;
+                else batchResult = "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"results unavailable\"}}";
+                String failure = status == 200 ? "hangup" : "HTTP " + status;
+                replies.add(new Canned(200, message("end_turn", "normal paper", null), null));
+                try (AnthropicWriter w = batchWriter(base, log, dropSpend)) {
+                    check(w.writePaper("s", "u", Duration.ofSeconds(30)).equals("normal paper")
+                            && paths().contains(results), "W2: normal call after batch results " + failure);
+                    check(Math.abs(usd(dropLedger) - b0 - one - w.worstCase("s", "u", true)) < 1e-9
+                            && dropSpend.locked() == null, "W2: count batch once at worst case after " + failure);
+                }
+            }
+            // A worst-case charge can use up the budget. Do not make a paid fallback call then.
+            Spend limited = new Spend(dir.resolve("last-batch.json"), 0.01, null);
+            seen.clear();
+            try (AnthropicWriter w = batchWriter(base, log, limited)) {
+                try { w.writePaper("s", "u", Duration.ofSeconds(30)); throw new AssertionError("fallback over budget"); }
+                catch (IOException e) { check(e.getMessage().contains("monthly AI budget reached"), "W2: budget enforced after results error"); }
+                check(paths().contains(results) && !paths().contains("/v1/messages") && limited.locked() == null, "W2: no fallback over budget");
+            }
+        } finally {
+            batchStatus = wasStatus;
+            batchResult = wasResult;
+            resultsStatus = 200;
         }
-        batchStatus = wasStatus;
-        System.out.println("ok W2: a dropped connection is counted at its worst case and does not lock the ledger");
+        System.out.println("ok W2: failed reads count at worst case without locking the ledger");
 
         // 2. usage.iterations: each attempt at its own model's price (a refusal on Opus 5.5, then Opus 5 wrote it)
         String its = "\"iterations\":[{\"type\":\"message\",\"model\":\"claude-opus-5-5\",\"input_tokens\":1000,\"output_tokens\":0,"
@@ -505,6 +526,95 @@ public final class AnthropicWriterTest {
         try { new Spend(unknownLedger, 1, null).check(); throw new AssertionError("unknown batch survived into a new edition"); }
         catch (IOException e) { check(e.getMessage().contains("unsettled request"), "new edition also blocks an unresolved batch"); }
         System.out.println("ok terminal batch outcomes settle zero; missing results block the next paid call");
+    }
+
+    // Replay the exact file at request arrival. Only the JVM start time changes to simulate a restart.
+    static void restartTests(String base, Logger log) throws Exception {
+        var file = java.nio.file.Files.createTempDirectory("mh-restart").resolve("spend.json");
+        var snapshot = new java.util.concurrent.atomic.AtomicReference<JsonObject>();
+        Runnable capture = () -> {
+            try { snapshot.set(JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject()); }
+            catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+        };
+        String paper = message("end_turn", "paper", null);
+        batchStatus = "ended";
+        batchResult = "{\"custom_id\":\"paper\",\"result\":{\"type\":\"succeeded\",\"message\":" + paper + "}}\n";
+        List<String> failures = new ArrayList<>();
+        for (boolean batch : List.of(false, true)) {
+            java.nio.file.Files.deleteIfExists(file);
+            snapshot.set(null);
+            replies.clear();
+            if (batch) onBatchCreate = capture;
+            else { onMessageCreate = capture; replies.add(new Canned(200, paper, null)); }
+            Spend spend = new Spend(file, 10, null);
+            double maximum;
+            try (AnthropicWriter w = batch ? batchWriter(base, log, spend) : new AnthropicWriter(cfg(false, "", KEY), log, spend, base)) {
+                maximum = w.worstCase("s", "u", batch);
+                w.writePaper("s", "u", Duration.ofSeconds(30));
+            } finally { onBatchCreate = null; onMessageCreate = null; }
+            JsonObject marker = snapshot.get();
+            check(marker != null && marker.get("pending").getAsBoolean(), "reserved before request");
+            assertLocked(file, marker); // a new Spend in the same server must leave the marker alone
+            marker.addProperty("serverStart", 1L);
+            java.nio.file.Files.writeString(file, marker.toString());
+            Spend restarted = new Spend(file, 10, null);
+            if (restarted.locked() != null || restarted.low()) {
+                failures.add((batch ? "batch" : "normal") + " still locked after restart");
+                continue;
+            }
+            replies.add(new Canned(200, paper, null));
+            try (AnthropicWriter w = new AnthropicWriter(cfg(false, "", KEY), log, restarted, base)) {
+                check(w.writePaper("s", "u", Duration.ofSeconds(30)).equals("paper"), "AI next paper");
+            }
+            new Spend(file, 10, null).check();
+            restarted.add(0);
+            check(Math.abs(usd(file) - maximum - 0.000260) < 1e-10, "maximum once plus the next reply");
+            marker.addProperty("usd", 9.99);
+            java.nio.file.Files.writeString(file, marker.toString());
+            check(restarted.low(), "including the interrupted request");
+            try { restarted.check(); throw new AssertionError("sent another request over budget"); }
+            catch (IOException e) { check(e.getMessage().contains("monthly AI budget reached"), "cap after restart"); }
+            check(Math.abs(usd(file) - 9.99 - maximum) < 1e-10, "recovery persisted even at cap");
+            marker.addProperty("month", java.time.YearMonth.now().minusMonths(1).toString());
+            java.nio.file.Files.writeString(file, marker.toString());
+            restarted.check();
+            check(usd(file) == 0, "new month after settling old reservation");
+            restarted.add(0);
+            System.out.println("ok restart " + (batch ? "batch" : "normal") + ", reload, cap and rollover");
+        }
+        for (String amount : List.of("null", "-1", "0", "true", "\"0.5\"", "1e400")) {
+            JsonObject broken = snapshot.get().deepCopy();
+            broken.add("maxUsd", JsonParser.parseString(amount));
+            assertLocked(file, broken);
+        }
+        JsonObject future = snapshot.get().deepCopy();
+        future.addProperty("serverStart", Long.MAX_VALUE);
+        assertLocked(file, future);
+        future.remove("serverStart");
+        assertLocked(file, future);
+        JsonObject unknown = snapshot.get().deepCopy();
+        unknown.remove("maxUsd");
+        assertLocked(file, unknown);
+        unknown.remove("serverStart");
+        assertLocked(file, unknown);
+        java.nio.file.Files.delete(file);
+        var cfg = new Settings.WriterCfg("anthropic", "unpriced-model", "medium", KEY, List.of(), 60, 30);
+        onMessageCreate = capture;
+        replies.add(new Canned(200, paper, null));
+        try (AnthropicWriter w = new AnthropicWriter(cfg, log, new Spend(file, 10, null), base)) {
+            w.write("s", "u", Duration.ofSeconds(30));
+        } finally { onMessageCreate = null; }
+        snapshot.get().addProperty("serverStart", 1L);
+        assertLocked(file, snapshot.get());
+        check(failures.isEmpty(), failures.toString());
+    }
+
+    static void assertLocked(java.nio.file.Path file, JsonObject marker) throws Exception {
+        java.nio.file.Files.writeString(file, marker.toString());
+        Spend next = new Spend(file, 10, null);
+        check(next.locked() != null && next.low(), "unsettled request stays locked");
+        try { next.check(); throw new AssertionError("unsettled request was cleared"); }
+        catch (IOException e) { check(java.nio.file.Files.readString(file).equals(marker.toString()), "marker untouched"); }
     }
 
     static void pendingLedgerTests() throws Exception {

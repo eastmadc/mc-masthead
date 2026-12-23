@@ -6,11 +6,13 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.TileState;
+import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.AnimalTamer;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Entity;
@@ -32,6 +34,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -45,9 +48,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -66,6 +71,7 @@ public final class Blotter implements Listener {
     private final Map<String, Long> counts = new LinkedHashMap<>();            // "kind\ta\tb\tdetail" -> n
     private final Map<UUID, Location> homes = new HashMap<>();                 // player -> respawn point (memory only)
     private final Map<UUID, String> names = new HashMap<>();
+    private Set<UUID> readLive;   // main thread only: players seen since the current file scan began
     private final Map<UUID, Snapshot> open = new HashMap<>();                  // viewer -> container contents when opened
 
     record Snapshot(String owner, Map<Material, Integer> before, Inventory inv) {}
@@ -114,16 +120,31 @@ public final class Blotter implements Listener {
         return b.append('"').toString();
     }
 
-    /** Online players' spawn points: main thread, from memory only (no chunk loads, no files). Every 5 minutes. */
+    /** Main thread, from memory only (no chunk loads, no files). Also checked at each bed event. */
     private void refreshOnline() {
         try {
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                names.put(p.getUniqueId(), p.getName());
-                setHome(p.getUniqueId(), p.getRespawnLocation(false));
-            }
+            for (Player p : Bukkit.getOnlinePlayers()) refreshPlayer(p);
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().warning("blotter: could not read spawn points: " + e);
         }
+    }
+
+    private void refreshPlayer(Player p) {
+        UUID id = null;
+        try {
+            id = p.getUniqueId();
+            if (readLive != null) readLive.add(id);   // even a confirmed or cleared point beats an older file
+            names.put(id, p.getName());
+            setHome(id, p.getRespawnLocation(false));
+        } catch (RuntimeException | LinkageError e) {
+            if (id != null) homes.remove(id);   // no longer safe to name the old owner
+            plugin.getLogger().fine("blotter: could not read spawn point: " + e);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onQuit(PlayerQuitEvent ev) {
+        refreshPlayer(ev.getPlayer());
     }
 
     /**
@@ -131,23 +152,33 @@ public final class Blotter implements Listener {
      * thread, and never loads a chunk (getRespawnLocation(false)). Once at start-up and once per edition.
      */
     public void refreshHomes() {
+        Set<UUID> live = new HashSet<>();
+        readLive = live;
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             Map<UUID, String> n = new HashMap<>();
             Map<UUID, Location> h = new HashMap<>();
             try {
                 for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-                    if (op.getName() == null || op instanceof Player) continue;   // online players: refreshOnline
-                    n.put(op.getUniqueId(), op.getName());
-                    Location l = op.getRespawnLocation(false);
-                    if (l != null) h.put(op.getUniqueId(), l.clone());
+                    if (op instanceof Player) continue;   // online players: refreshOnline
+                    try {
+                        String name = op.getName();
+                        if (name == null) continue;
+                        UUID id = op.getUniqueId();
+                        n.put(id, name);
+                        Location l = op.getRespawnLocation(false);
+                        if (l != null) h.put(id, l.clone());
+                    } catch (RuntimeException | LinkageError e) {
+                        plugin.getLogger().fine("blotter: could not read saved spawn point: " + e);
+                    }
                 }
             } catch (RuntimeException | LinkageError e) {
                 plugin.getLogger().warning("blotter: could not read spawn points: " + e);
-                return;
             }
             Bukkit.getScheduler().runTask(plugin, () -> {   // the maps are main-thread only
+                if (readLive != live) return;   // a newer scan superseded this one
+                readLive = null;
                 for (Map.Entry<UUID, String> e : n.entrySet()) {
-                    if (Bukkit.getPlayer(e.getKey()) != null) continue;   // came online meanwhile: refreshOnline has it
+                    if (live.contains(e.getKey()) || Bukkit.getPlayer(e.getKey()) != null) continue;
                     names.put(e.getKey(), e.getValue());
                     setHome(e.getKey(), h.get(e.getKey()));
                 }
@@ -160,14 +191,20 @@ public final class Blotter implements Listener {
         if (l != null && l.getWorld() != null) homes.put(id, l); else homes.remove(id);
     }
 
-    /** Whose bed is this? Someone whose spawn point is on this bed (either half). */
+    /** Paper saves the head block as the spawn point. A shared bed has no single owner to name. */
     private String bedOwner(Block bed) {
+        if (!(bed.getBlockData() instanceof Bed data)) return null;
+        refreshOnline();
+        BlockFace toHead = data.getPart() == Bed.Part.FOOT ? data.getFacing() : BlockFace.SELF;
+        int x = bed.getX() + toHead.getModX(), z = bed.getZ() + toHead.getModZ();
+        UUID owner = null;
         for (Map.Entry<UUID, Location> h : homes.entrySet()) {
             Location l = h.getValue();
-            if (l.getWorld() != null && l.getWorld().equals(bed.getWorld()) && l.distanceSquared(bed.getLocation().add(0.5, 0, 0.5)) <= 4.5)
-                return names.get(h.getKey());
+            if (l.getBlockX() != x || l.getBlockY() != bed.getY() || l.getBlockZ() != z || !bed.getWorld().equals(l.getWorld())) continue;
+            if (owner != null) return null;
+            owner = h.getKey();
         }
-        return null;
+        return owner == null ? null : names.get(owner);
     }
 
     private String placedBy(BlockState st) {
@@ -286,10 +323,8 @@ public final class Blotter implements Listener {
         safe(() -> {
             Block b = ev.getBlock();
             String a = ev.getPlayer().getName();
-            if (b.getBlockData() instanceof org.bukkit.block.data.type.Bed) {
-                String owner = bedOwner(b);
-                if (owner != null) { add("broke_bed", a, owner, null, 1); return; }
-            }
+            String sleeper = bedOwner(b);
+            if (sleeper != null) { add("broke_bed", a, sleeper, null, 1); return; }
             BlockState st = b.getState();
             if (st instanceof Container) {
                 String owner = placedBy(st);

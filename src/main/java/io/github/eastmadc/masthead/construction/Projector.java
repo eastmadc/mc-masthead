@@ -551,7 +551,10 @@ final class Projector {
         boolean works = Kinds.WORKS.contains(s.kind);
         if (s.permit == null) {
             boolean firstHome = s.kind.equals("house") && !s.existing && o.m.hp() == 0 && o.m.bed() >= 1
-                    && s.crew.stream().anyMatch(p -> prefs.players.get(p) == null || !prefs.players.get(p).hadSite);
+                    && prefs.opened != null && !s.crew.isEmpty() && s.crew.stream().allMatch(p -> {
+                        Prefs.P builder = prefs.players.get(p);
+                        return builder != null && !builder.hadSite && builder.noticed != null && builder.noticed.compareTo(prefs.opened) >= 0;
+                    });
             best = firstHome ? "new_resident" : works ? "public_works" : "permit";
         }
         List<String> more = new ArrayList<>();
