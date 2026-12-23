@@ -46,18 +46,23 @@ final class Fold {
     /** One cube's activity in this fold (players by UUID string). Each map is null until used: a big day touches 300,000 cubes (L-8). */
     static final class DC {
         HashMap<String, Integer> placed, all, real, add, take, selfBreak, ownTnt, loss, mats;
-        HashMap<String, HashMap<String, Integer>> knock;
+        HashMap<String, HashMap<String, Damage>> knock;
         int clamped, yMin = Integer.MAX_VALUE, yMax = Integer.MIN_VALUE, air, wb;
         boolean created;
     }
 
     record Ag(long dom, int ag, long[] refs) {}
 
+    /** One uncertain cube makes the total for this breaker and owner unsafe to print. */
+    private record Damage(int blocks, boolean uncertain) {
+        Damage plus(Damage other) { return new Damage(blocks + other.blocks, uncertain || other.uncertain); }
+    }
+
     /** A build's activity in this fold, summed over its cubes. */
     static final class SD {
         final HashMap<String, Integer> placed = new HashMap<>(), all = new HashMap<>(), real = new HashMap<>(), add = new HashMap<>(), take = new HashMap<>(),
                 selfBreak = new HashMap<>(), ownTnt = new HashMap<>(), loss = new HashMap<>(), mats = new HashMap<>();
-        final HashMap<String, HashMap<String, Integer>> knock = new HashMap<>();
+        final HashMap<String, HashMap<String, Damage>> knock = new HashMap<>();
         final HashMap<String, Set<Long>> breakCubes = new HashMap<>();   // breaker -> cubes they broke in (renovation spread)
         final HashMap<String, long[]> lossAt = new HashMap<>();          // cause -> {cube key, blocks}: the cube that lost the most to it
         int clamped, touched, touchedOld;
@@ -218,14 +223,14 @@ final class Fold {
                         if (c < 2) {
                             int mine = p.equals(cube.own) ? take : theirs(cube, p, take);   // their own blocks first, never the owner's
                             if (mine > 0) dc.selfBreak = inc(dc.selfBreak, p, mine);
-                            if (take > mine && cube.own != null) knock(dc, p, cube.own, take - mine);
+                            if (take > mine && cube.own != null) knock(dc, p, cube, take - mine);
                         }
                     } else if (l.cause().equals("summon")) {
                         // a golem or wither built here: the blocks are just gone, never damage
                     } else if (by != null && c < 2) {
                         int mine = by.equals(cube.own) ? take : theirs(cube, by, take);
                         if (mine > 0) dc.ownTnt = inc(dc.ownTnt, by, mine);
-                        if (take > mine && cube.own != null) knock(dc, by, cube.own, take - mine);
+                        if (take > mine && cube.own != null) knock(dc, by, cube, take - mine);
                     } else if (by == null) dc.loss = inc(dc.loss, canon(l.cause()), take);
                     if (c < 2) trim(cube);
                 }
@@ -263,9 +268,11 @@ final class Fold {
         return m;
     }
 
-    private static void knock(DC dc, String by, String owner, int n) {
+    private static void knock(DC dc, String by, SiteIndex.Cube cube, int n) {
         if (dc.knock == null) dc.knock = new HashMap<>(2);
-        dc.knock.computeIfAbsent(by, k -> new HashMap<>(2)).merge(owner, n, Integer::sum);
+        // theirs() has already exhausted the breaker's share. Any remaining contributor could own the lost blocks.
+        Damage damage = new Damage(n, cube.o != null && !cube.o.isEmpty());
+        dc.knock.computeIfAbsent(by, k -> new HashMap<>(2)).merge(cube.own, damage, Damage::plus);
     }
 
     private static Result rest(SiteIndex idx, Prefs prefs, List<RawLine.Request> reqs, Cfg cfg, Result r, String ds, HashMap<Long, DC> day, List<Ag> ags,
@@ -382,8 +389,9 @@ final class Fold {
                 long[] top = s.lossAt.get(l.getKey());   // ties go to the lower key, so the same day always names the same spot
                 if (top == null || l.getValue() > top[1] || l.getValue() == top[1] && e.getKey() < top[0]) s.lossAt.put(l.getKey(), new long[]{e.getKey(), l.getValue()});
             }
-            if (d.knock != null) for (Map.Entry<String, HashMap<String, Integer>> k : d.knock.entrySet()) {
-                add(s.knock.computeIfAbsent(k.getKey(), x -> new HashMap<>()), k.getValue());
+            if (d.knock != null) for (Map.Entry<String, HashMap<String, Damage>> k : d.knock.entrySet()) {
+                Map<String, Damage> totals = s.knock.computeIfAbsent(k.getKey(), x -> new HashMap<>());
+                k.getValue().forEach((owner, damage) -> totals.merge(owner, damage, Damage::plus));
                 s.breakCubes.computeIfAbsent(k.getKey(), x -> new HashSet<>()).add(e.getKey());
             }
             if (d.selfBreak != null) for (String b : d.selfBreak.keySet()) s.breakCubes.computeIfAbsent(b, x -> new HashSet<>()).add(e.getKey());
@@ -438,9 +446,8 @@ final class Fold {
             String p = q.player().toString();
             if (!Set.of("secret", "unsecret", "name", "name_clear", "kind", "done", "sign").contains(q.op())) continue;
             boolean secretOp = q.op().equals("secret") || q.op().equals("unsecret");
-            // a sign names only the build it is on (never the signer's other builds)
-            SiteIndex.Site s = q.op().equals("sign") ? at(idx, q.world(), q.cube(), p)
-                    : secretOp && q.cube() != null ? at(idx, q.world(), q.cube(), p) : resolve(idx, q, p);
+            // Never apply a sign or privacy change to the last active build as a fallback.
+            SiteIndex.Site s = secretOp || q.op().equals("sign") ? at(idx, q.world(), q.cube(), p) : resolve(idx, q, p);
             if (secretOp && q.cube() != null && q.world() != null) {
                 // a build too small to track yet: hold the secret for the build that grows there (never another build)
                 Integer w = idx.worlds.get(q.world().toString());
@@ -577,15 +584,15 @@ final class Fold {
                 s.crewBroke += d.selfBreak.getOrDefault(p, 0) + d.ownTnt.getOrDefault(p, 0);
                 s.crewBrokeOwn += d.selfBreak.getOrDefault(p, 0) + d.ownTnt.getOrDefault(p, 0);
             }
-            for (Map.Entry<String, HashMap<String, Integer>> kb : d.knock.entrySet()) {
+            for (Map.Entry<String, HashMap<String, Damage>> kb : d.knock.entrySet()) {
                 String breaker = kb.getKey();
                 int total = 0;
-                for (int v : kb.getValue().values()) total += v;
+                for (Damage damage : kb.getValue().values()) total += damage.blocks();
                 boolean crew = s.crew.contains(breaker);
                 if (crew) s.crewBroke += total;
-                for (Map.Entry<String, Integer> kv : kb.getValue().entrySet()) {
+                for (Map.Entry<String, Damage> kv : kb.getValue().entrySet()) {
                     String victim = kv.getKey();
-                    int nn = kv.getValue();
+                    int nn = kv.getValue().blocks();
                     if (nn < 20) continue;   // walking past
                     int m = d.real.getOrDefault(breaker, 0);
                     boolean helping = m * 2 >= nn, big = nn >= bigBlocks || nn * 100L >= (long) bigPct * o.startNet;
@@ -614,7 +621,8 @@ final class Fold {
                         o.leftOut = true;
                     } else if (cfg.c().crossDemolition().equals("blotter")) {
                         s.harmed = true;
-                        if (blotterOk(s, victim, prefs, cfg)) r.blotter.add(new Blot(bn, vn, nn, Kinds.display(Kinds.shown(s.kind, cfg.c().detail()))));
+                        if (!kv.getValue().uncertain() && blotterOk(s, victim, prefs, cfg))
+                            r.blotter.add(new Blot(bn, vn, nn, Kinds.display(Kinds.shown(s.kind, cfg.c().detail()))));
                     }
                 }
             }
@@ -761,9 +769,9 @@ final class Fold {
         };
     }
 
-    /** A Blotter line names a build: the victim and every crew member public and noticed, and the build not secret (§4.1). */
+    /** An older build may contain untracked blocks. Only name public, noticed players on a tracked, non-secret build. */
     private static boolean blotterOk(SiteIndex.Site s, String victim, Prefs prefs, Cfg cfg) {
-        if (!s.secretBy.isEmpty()) return false;
+        if (s.existing || !s.secretBy.isEmpty()) return false;
         Set<String> who = new HashSet<>(s.crew);
         who.add(victim);
         for (String u : who) {

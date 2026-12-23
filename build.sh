@@ -13,7 +13,7 @@ cp -r src/main/resources/. build/classes/
 VER=$(grep -m1 '^version:' src/main/resources/plugin.yml | tr -d "' " | cut -d: -f2)
 # our own Created-By line: the jar tool would write its exact JDK build there, and the hash would change with every JDK patch
 printf 'Created-By: Masthead build.sh\n' > build/manifest.txt
-"$J/jar" --create --manifest build/manifest.txt --date="$(git log -1 --format=%cI 2>/dev/null || echo 2026-01-01T00:00:00Z)" --file "build/Masthead-$VER.jar" -C build/classes .
+"$J/jar" --create --manifest build/manifest.txt --date=2026-01-01T00:00:00Z --file "build/Masthead-$VER.jar" -C build/classes .
 echo "built build/Masthead-$VER.jar"
 if [ "${1:-}" = test ]; then
   TCP=$(ls lib/test/*.jar 2>/dev/null | paste -sd: || true)

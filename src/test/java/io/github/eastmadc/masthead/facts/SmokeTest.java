@@ -1,6 +1,7 @@
 package io.github.eastmadc.masthead.facts;
 
 import io.github.eastmadc.masthead.config.Settings;
+import io.github.eastmadc.masthead.edition.Fallback;
 import com.google.gson.JsonObject;
 
 import java.nio.file.Files;
@@ -84,6 +85,7 @@ public final class SmokeTest {
                 new Settings.Privacy(List.of("hidden_X"), List.of()), new Settings.Schedule(at, "UTC"), d.writer(),
                 new Settings.Web("builtin", "0.0.0.0", 8150, "", "http://example:8150/", ""),
                 new Settings.Features(true, true, true, true, 3, "backup.txt"), d.alerts());
+        playWithoutJoin(s, day, at, cache);
         JsonObject f = new FactsBuilder(dir, s).paperBuild("test-build").build(day, at);
         String all = FactsBuilder.GSON.toJson(f);
         check("the invariant walker (a crafted red_bed passes): " + UpgradeTest.walkProblems(f), UpgradeTest.walkProblems(f).isEmpty() && all.contains("red_bed"));
@@ -173,6 +175,27 @@ public final class SmokeTest {
                     + "|awards\\.[a-z_]+\\.(reasons\\[]|runners_up\\[]\\[])|mailbag_candidates\\[]\\.text|circulation\\.who\\[]")) out.add(path + "=" + v);
         }
         return out;
+    }
+
+    // #7: Alice and Hidden_x stayed on across the edition boundary. Bob's total did not change.
+    static void playWithoutJoin(Settings settings, LocalDate day, LocalTime at, String cache) throws Exception {
+        Path root = Files.createTempDirectory("facts-no-join");
+        for (int i = 0; i < 2; i++) {
+            Path snapshot = Files.createDirectories(root.resolve("stats").resolve(day.minusDays(1 - i).toString()));
+            Files.writeString(snapshot.resolve("usercache.json"), cache);
+            for (String id : List.of("a", "b", "c")) {
+                int minutes = id.equals("b") ? 60 : 60 + 120 * i;
+                Files.writeString(snapshot.resolve("00000000-0000-0000-0000-00000000000" + id + ".json"),
+                        "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":" + minutes * 1200 + "}}}");
+            }
+        }
+        JsonObject facts = new FactsBuilder(root, settings).writeTo(null).build(day, at);
+        check("#7 recorded 120 minutes", facts.getAsJsonObject("today").getAsJsonObject("Alice_1").get("play_min").getAsInt() == 120);
+        check("#7 only the visible active player appears, got " + facts.get("players_on"),
+                facts.get("players_on").toString().equals("[\"Alice_1\"]"));
+        check("#7 play time alone is no new arrival", facts.getAsJsonArray("new_players").isEmpty());
+        check("#7 the plain paper names Alice instead of Nobody",
+                Fallback.edition(settings, facts).contains("<h3>Who pulled up</h3><p>Alice_1</p>"));
     }
 
     static void check(String what, boolean ok) {

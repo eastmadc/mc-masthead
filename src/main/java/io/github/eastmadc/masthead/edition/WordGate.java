@@ -220,20 +220,37 @@ public final class WordGate {
      * letters are also caught when spaced out or with the underscore dropped. Leetspeak is undone first.
      */
     public static List<String> namesIn(String text, Collection<String> names) {
-        String t = leet(norm(text));
-        Set<String> toks = new HashSet<>(List.of(NON_WORD_U.split(t, -1)));
-        String squashed = NON_WORD.matcher(t).replaceAll("");
+        List<String> words = rawTokens(text);
+        // @ can introduce a mention (@Ethan) or stand for a letter (Eth@n).
+        List<String> mentions = text.indexOf('@') < 0 ? List.of() : rawTokens(text.replace('@', ' '));
+        Set<String> toks = new HashSet<>(words);
+        toks.addAll(mentions);
+        words.replaceAll(word -> word.replace("_", ""));
+        if (!mentions.isEmpty()) mentions.replaceAll(word -> word.replace("_", ""));
         List<String> hit = new ArrayList<>();
         for (String n : names) {
-            String k = Py.lower(n);
-            int a = 0;
-            while (a < k.length() && k.charAt(a) == '.') a++;
-            k = leet(k.substring(a));
+            String k = nameKey(n);
             String k2 = k.replace("_", "");
             if (toks.contains(k) || toks.contains(k2) || toks.contains(k + "s") || toks.contains(k2 + "s")   // "bobs base"
-                    || (Py.len(k2) >= 5 && squashed.contains(k2))) hit.add(n);
+                    || (Py.len(k2) >= 5 && (spacedName(words, k2) || spacedName(mentions, k2)))) hit.add(n);
         }
         return hit;
+    }
+
+    // Join only whole words: "E than" can name Ethan, "more than" cannot.
+    private static boolean spacedName(List<String> words, String name) {
+        String possessive = name + "s";
+        for (int i = 0; i < words.size(); i++) {
+            if (words.get(i).isEmpty()) continue;
+            int offset = 0;
+            for (int j = i; j < words.size(); j++) {
+                String word = words.get(j);
+                if (!possessive.startsWith(word, offset)) break;
+                offset += word.length();
+                if (offset >= name.length()) return true;
+            }
+        }
+        return false;
     }
 
     /** Player names in text as whole words only (no spaced or squashed match): "Steven" never names Steve. */

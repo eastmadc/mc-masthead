@@ -50,6 +50,14 @@ public final class Render {
         public String archiveHtml() { return "<span class=\"eyebrow\">" + label + "</span>" + fragment; }
     }
 
+    /** Keep tagged leads, including headings that the sanitizer will turn into plain text. */
+    public static String article(String draft) {
+        if (draft == null) return null;
+        String raw = MailDesk.unfence(Py.strip(draft));
+        return raw.replaceFirst("(?i)^[^<]+(?=<(?:h[1-6]|p|ul|ol|table|blockquote)(?:\\s|>))", "")
+                .replaceFirst("(?i)(</(?:p|ul|ol|table|blockquote)>)\\h*\\R[^<]+\\z", "$1");
+    }
+
     /**
      * @param data     the full facts for the date (data/DATE.json, with mailbag_candidates)
      * @param draft    the writer's raw output (null/empty = writer unavailable: plain edition)
@@ -65,8 +73,7 @@ public final class Render {
     public static Rendered render(Settings s, JsonObject data, LocalDate date, String draft, String deskRaw, Inputs in, Outputs out, LocalDate updated)
             throws IOException {
         List<String> warnings = new ArrayList<>();
-        String raw = MailDesk.unfence(Py.strip(draft == null ? "" : draft));
-        String frag = HtmlClean.clean(Py.head(raw, 60000));
+        String frag = HtmlClean.clean(Py.head(draft == null ? "" : article(draft), 60000));
         boolean usedAi = Py.len(Py.strip(Py.stripTags(frag, ""))) > 80;
         if (usedAi && !frag.contains("<h2") && !frag.contains("<h3")) {   // every voice is told to write an h2 and h3 sections: prose alone is a refusal or chat
             usedAi = false;

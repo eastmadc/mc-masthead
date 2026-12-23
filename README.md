@@ -84,7 +84,7 @@ The mailroom also stays closed without an AI writer (`writer.mode: none`, `anthr
 ## Install
 Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masthead/releases) or from [Hangar](https://hangar.papermc.io/eastmadc/Masthead) (the same jar).
 
-**Works on** (tested on a running server):
+**Works on** (tested on a running server, some of them with an earlier Masthead version):
 
 | server | Java | notes |
 |---|---|---|
@@ -93,7 +93,7 @@ Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masth
 | Paper 26.3 | 25 | |
 | Purpur 26.3 | 25 | a Paper fork; works the same |
 | Paper 26.4 | 25 | build 57 |
-| Paper 26.4.1 | 25 | builds 72–74 |
+| Paper 26.4.1 | 25 | builds 72–74 and 83 |
 
 Does **not** run on Spigot or CraftBukkit (Masthead uses Paper's own features, such as rich chat text and the letter
 form), on Folia (Folia only loads plugins built for it), or on vanilla or Fabric servers (they can't run Bukkit plugins).
@@ -154,10 +154,11 @@ until a good `/masthead reload`; `/masthead status` says why. A `config.yml` wit
 only comments) is treated the same way: `config.yml is empty. Nothing was changed. ...` For a fresh file, delete it
 and restart the server.
 
-**Updating.** When a new version adds settings, Masthead adds them to your `config.yml` with their comments and logs
-which ones. It first saves the old file next to it as `config.yml.<date-time>.bak`, readable only by the server's user,
-because it holds your API key and alert addresses; delete it once you're happy. The rewrite keeps your values and
-comments, but may change quoting and list layout.
+**Updating.** Stop the server, put the new jar in `plugins/` and take the old one out. When a new version adds
+settings, Masthead adds them to your `config.yml` with their comments and logs which ones. It first saves the old file
+next to it as `config.yml.<date-time>.bak`, readable only by the server's user, because it holds your API key and
+alert addresses; delete it once you're happy. The rewrite keeps your values and comments, but may change quoting and
+list layout.
 
 **After a Minecraft update or a new datapack.**
 1. Nothing to set up. New mobs, blocks and items are counted from the first day, as ordinary kills and blocks. Killing
@@ -223,8 +224,10 @@ two rewrites). Use `writer.mode: none` while you test the layout.
 - **`writer.monthly-budget-usd`** (default 10) stops paid AI for the rest of the month once Masthead has counted that
   many dollars: the paper comes out plain and you get one alert. Masthead keeps the count in `data/spend.json`; if that
   file is broken or can't be saved, paid AI stays off until you fix it. With the budget enabled, each billable attempt
-  first saves a pending marker; an unsettled charge blocks further paid requests even after restart. See
-  [ledger recovery](docs/LEDGER-RECOVERY.md#recover-an-unsettled-paid-request) before clearing it. It counts the anthropic and openai-compatible
+  saves a pending marker first. If the server stops during the call, Masthead counts the saved maximum once
+  after restart and checks the budget before sending another request. A reload leaves the call alone.
+  If the price is unknown or the marker has no valid amount, paid calls stay off. Follow the
+  [ledger recovery steps](docs/LEDGER-RECOVERY.md#recover-an-unsettled-paid-request) before clearing it. It counts the anthropic and openai-compatible
   modes only. For openai-compatible, it can only count what it knows: OpenRouter reports the cost; for other paid
   providers set `price-per-million-input` and `-output`, or the console warns that the budget can't count them.
 - **Construction news** adds at most one more small AI call per published paper, to name the builds (it sees numbers
@@ -439,6 +442,17 @@ notice in chat, which is usually the second paper after it.
 >   `/masthead reload` and `/masthead now`.
 > - A later name change is followed automatically, once Masthead has seen the player under the listed name.
 
+> **In short, for server owners: check privacy before you share the address**
+> - If you or your players have privacy concerns, it is up to you to set Masthead up for them. Do it first.
+> - **Who can open the page:** by default, anyone who can reach the port. `web.bind: "127.0.0.1"` limits the built-in
+>   web server to the same machine. `web.mode: off` stops Masthead from serving or writing pages: if you used
+>   `folder` before, also check that web server for pages already written.
+> - **What is printed:** `privacy.hide-players`, `privacy.never-mention` and the switches under `features`.
+> - **What is kept or sent:** `privacy.retention-days`, `features.readership`, `writer.mode` and `alerts`. See "What
+>   leaves your server" below.
+> - **Do you also run a live map, such as BlueMap?** It is a separate plugin with its own privacy settings. Masthead
+>   does not need it, and Masthead's settings do not change what the map shows.
+
 Everything stays in `plugins/Masthead/`, apart from what "What leaves your server" lists below. Readership counts come
 from the web log; which player read it goes only to the owner's notification, never into the paper.
 
@@ -481,8 +495,11 @@ the moment they are made.
 
 **Taking something back.** Adding a player to `privacy.hide-players` (then `/masthead reload`), `/news build private`,
 `secret` and `forget` count from the next paper.
-- Today's paper stays as printed (web page, `/news`, the book) until then; `/masthead now` writes it again. The
-  reload says so when a name was added. A book a player already took cannot be recalled or replaced.
+- Today's paper stays as printed (web page, `/news`, the book) until then; `/masthead now` writes it again, without
+  the letters that were already printed. The reload says so when a name was added. A book a player already took cannot
+  be recalled or replaced.
+- Hiding Ethan may miss nicknames such as `Ethan99`. Add those separately to `privacy.hide-players`, if they fit the
+  Minecraft name format (3 to 16 letters, digits or underscores).
 - A hidden player who changes their Minecraft name stays hidden, once Masthead has seen them under the listed name
   (online, or in a daily stats copy that is still kept). The console then says `hidden player X is now called Y;
   still hidden. Add Y to privacy.hide-players.` Leave the old name in the list: taking it out un-hides the player.
@@ -519,7 +536,7 @@ Masthead has no telemetry, no update check and no bStats. This is everything it 
 | Destination | When | What is sent |
 |---|---|---|
 | Maven Central (or Paper's mirror) | First load, **every** writer mode | Download of `anthropic-java:3.25.0` and its parts. The server blocks loading if outbound downloads are blocked. |
-| `api.anthropic.com` | `writer.mode: anthropic` | Style prompt (it includes your `privacy.never-mention` topics) plus the day's facts: player names, stats, deaths, advancements, PvP, blotter names and counts, build counts, owner lore; with construction news on, each build's kind, size, what is inside and its name (a `/news build name`, or an accepted sign name when `sign-names` is on). The editor-desk call also sends player letters with their senders' names, and news tips without them. Letters that match a short built-in list of worry phrases, and letters or tips that name a player on `privacy.hide-players`, are never sent. Every other letter is sent with the sender's name, including ones the AI editor then flags as worried. With batch, the batch is deleted after use when Anthropic allows it; if the delete fails the console says so and Anthropic keeps it for 29 days. |
+| `api.anthropic.com` | `writer.mode: anthropic` | Style prompt (it includes your `privacy.never-mention` topics) plus the day's facts: player names, stats, deaths, advancements, PvP, blotter names and counts, build counts, owner lore; with construction news on, each build's kind, size, what is inside and its name (a `/news build name`, or an accepted sign name when `sign-names` is on). The editor-desk call also sends player letters with their senders' names, and news tips without them. Letters that match a short built-in list of worry phrases, and letters or tips that name a player on `privacy.hide-players` as a whole word, are never sent. Every other letter can be sent with the sender's name, including ones the AI editor then flags as worried. With batch, the batch is deleted after use when Anthropic allows it; if the delete fails the console says so and Anthropic keeps it for 29 days. |
 | Your `base-url` (OpenRouter, Gemini, Ollama and so on) | `openai-compatible` | Same as above. |
 | Whatever your program contacts | `command` or `exchange` | Same as above, via your CLI. For example, `claude -p` sends it to Anthropic. |
 | Your ntfy topic or Discord webhook | `alerts.*` | Paper summary, the names of yesterday's readers, letter counts and short status notes. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`; never for `privacy.hide-players`; for big damage with no player on record: the cause, the permit number and every builder, never the place) and new or cleared build names with their builders. Discord gets these names too. The name of the player who wrote a worried letter (ntfy and the helper only; Discord gets no name). |
@@ -545,8 +562,8 @@ host to.
 ## Building
 `tools/fetch-libs.sh` (downloads the compile-time jars, and the newest Paper API that `./build.sh test` checks the
 plugin against, all checksum-verified), then `./build.sh` or `./build.sh test`.
-Use JDK 25 and set `JAVA_HOME` to it. The published hash comes from a git clone of the release tag built with Temurin
-25.0.5.1+2, the JDK the GitHub build uses. The source zip gives a working jar with a different hash, and another JDK version may too.
+Use JDK 25 and set `JAVA_HOME` to it. We reproduced the same JAR with and without Git on Linux using Temurin
+25.0.5.1+2 and the pinned dependencies. Another JDK version may give a different hash.
 
 ## Third-party
 Bundled in the jar:
@@ -559,10 +576,6 @@ Bundled in the jar:
 Not bundled: Paper downloads these on first load (see "Your data"):
 - `com.anthropic:anthropic-java` 3.25.0: Apache-2.0 (the SDK moved from MIT to Apache-2.0 at 3.0.0).
 - Its parts OkHttp, Okio, Jackson and the Kotlin standard library: Apache-2.0.
-
-## How it was made
-Masthead's code was written with help from AI coding tools. The icon was made with an AI image tool (see
-`branding/README.md`).
 
 ## Support
 Masthead is a hobby project, and support is best effort. See [SUPPORT.md](SUPPORT.md). Report security problems

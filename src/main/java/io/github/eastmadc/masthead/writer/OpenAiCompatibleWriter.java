@@ -86,7 +86,11 @@ public final class OpenAiCompatibleWriter implements Writer {
             byte[] raw = null;
             HttpRequest request = rq.build();
             HttpClient client = client();
-            if (spend != null) spend.check();   // reserve every attempt, including the token-field compatibility retry
+            if (spend != null && spend.on()) {   // reserve the compatibility retry too
+                double maximum = worstCase(system, user);
+                if (maximum > 0 || freeLocal()) spend.check(maximum);
+                else spend.check();
+            }
             try {
                 r = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
                 raw = readBody(r.body(), deadline);

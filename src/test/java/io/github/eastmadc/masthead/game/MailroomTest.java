@@ -396,9 +396,25 @@ public final class MailroomTest {
                     && all.contains("Played 7,654.5 h") == hours && most.stream().allMatch(x -> InGame.px(PlainTextComponentSerializer.plainText().serialize(x), false) <= InGame.CHAT_W),
                     "/stats in 10 lines drops no stat and keeps each number with its label: " + all);
         }
-        // G3: no paper, or one older than yesterday: no "just landed" line on join, and /news says when the paper comes out
         var st = InGame.class.getDeclaredField("settings");
         st.setAccessible(true);
+        // #6: a hidden player reaches the same response on Java and Bedrock, before any server lookup.
+        Settings defaults = Settings.defaults();
+        List<String> valid = List.of("Kai_1", ".Kai_1", ".Ab3", ".abcdefghijklmnop");
+        st.set(g, (java.util.function.Supplier<Settings>) () -> new Settings(defaults.paper(), defaults.tone(), defaults.owner(),
+                new Settings.Privacy(valid, List.of()), defaults.schedule(), defaults.writer(),
+                defaults.web(), defaults.features(), defaults.alerts()));
+        List<String> inputs = new ArrayList<>(List.of("bad name!", "Kai.1", "..Kai_1", ".ab", ".abcdefghijklmnopq"));
+        inputs.addAll(valid);
+        for (String name : inputs) {
+            cd.set(g, new java.util.HashMap<>());
+            told.clear();
+            g.onCommand(kai, stats, "stats", new String[] {name});
+            String expected = valid.contains(name)
+                    ? "Nobody called " + name + " has played here yet." : "That isn't a Minecraft name.";
+            check(told.equals(List.of(expected)), "#6 /stats " + name + " expected " + expected + " got " + told);
+        }
+        // G3: no paper, or one older than yesterday: no "just landed" line on join, and /news says when the paper comes out
         st.set(g, (java.util.function.Supplier<Settings>) Settings::defaults);
         var td = InGame.class.getDeclaredField("today");
         td.setAccessible(true);

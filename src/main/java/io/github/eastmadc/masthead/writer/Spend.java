@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,15 +15,26 @@ import java.util.function.Consumer;
 
 /**
  * writer.monthly-budget-usd: a small dollar ledger, data/spend.json = {"month":"2026-11","usd":1.23,"alerted":"2026-11"}.
- * The paid writers call {@link #check()} before each attempt and {@link #add(double)} after its outcome. Once the month's total reaches
+ * The paid writers call {@link #check(double)} before each attempt and {@link #add(double)} after its outcome. Once the month's total reaches
  * the budget, every paid call throws (so the paper comes out plain) and the owner is told once that month. It fails
- * closed: check writes pending=true before money is spent; add atomically records the cost and removes pending. A failed
- * settlement or interrupted request therefore blocks later instances too, until its cost is reconciled. The existing
+ * closed: check saves pending before money is spent. Only a later JVM can settle an interrupted request at its
+ * saved maximum. A reload, missing price or failed write leaves the marker in place. The existing
  * edition lock serializes writers; this ledger is not a multi-process billing service. Atomic rename is not a guarantee
  * against power loss (there is no fsync). Overshoot is at most the one accounted attempt that crossed the line.
  * Budget 0 = no cap, no ledger.
  */
 public final class Spend {
+    // The same start time survives /masthead reload and even a new plugin class loader.
+    private static final long SERVER_START = serverStart();
+
+    private static long serverStart() {
+        try {
+            return java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime();
+        } catch (RuntimeException | LinkageError e) {
+            return 0;   // cannot distinguish a restart from a reload
+        }
+    }
+
     private final Path file;
     private final double budget;
     private final Consumer<String> alert;
@@ -39,13 +52,27 @@ public final class Spend {
     }
 
     /** Before a paid call: throws when this month's budget is used up or the ledger can't be read or saved. */
-    public synchronized void check() throws IOException {
+    public void check() throws IOException {
+        check(Double.NaN);
+    }
+
+    /** NaN means no price. Only a known free service may reserve zero. */
+    void check(double maximum) throws IOException {
         if (budget <= 0) return;
-        JsonObject o = read();
-        if (o.has("pending") && o.get("pending").getAsBoolean())
-            throw new IOException("the AI spend ledger (" + file.getFileName() + ") has an unsettled request; paid AI is off until its cost is reconciled and pending is removed");
+        synchronized (Spend.class) {
+            reserve(current(), maximum);
+        }
+    }
+
+    private void reserve(JsonObject o, double maximum) throws IOException {
         if (o.get("usd").getAsDouble() < budget) {
+            clearMarker(o);
             o.addProperty("pending", true);
+            if (SERVER_START > 0 && Double.isFinite(maximum) && maximum >= 0) {
+                o.addProperty("serverStart", SERVER_START);
+                o.addProperty("maxUsd", maximum);
+                if (maximum == 0) o.addProperty("free", true);
+            }
             write(o);   // persisted before the request, so a failed settlement cannot silently become a fresh start
             return;
         }
@@ -60,30 +87,28 @@ public final class Spend {
     }
 
     /** True when optional paid calls should wait: a request is unsettled, under 10% of the budget is left, or the ledger can't be read. */
-    public synchronized boolean low() {
+    public boolean low() {
         if (budget <= 0) return false;
         try {
-            JsonObject o = read();
-            return o.has("pending") && o.get("pending").getAsBoolean() || o.get("usd").getAsDouble() >= 0.9 * budget;
+            return current().get("usd").getAsDouble() >= 0.9 * budget;
         } catch (IOException e) {
             return true;
         }
     }
 
     /** For /masthead status: null, or one line saying that paid AI is off (a request is unsettled, or the ledger can't be read) and what to do. */
-    public synchronized String locked() {
+    public String locked() {
         if (budget <= 0) return null;
         try {
-            JsonObject o = read();
-            if (!o.has("pending") || !o.get("pending").getAsBoolean()) return null;
+            current();
+            return null;
         } catch (IOException e) { /* can't be read: check() refuses paid calls then too */ }
         return "AI spend ledger locked: " + file + " has an unsettled request or can't be read. The paper comes out plain until you fix it: see docs/LEDGER-RECOVERY.md.";
     }
 
     /**
      * After a paid call: adds its cost. A ledger that can't be saved is logged, not thrown: the reply is already paid
-     * for, so it is kept. The persisted pending flag makes the next check fail even after I/O recovers or a new instance
-     * is created. The log preserves the known unrecorded amount for manual reconciliation.
+     * for, so it is kept. The marker blocks this server run. Log the charge for reconciliation before restarting.
      */
     public void addPaid(double usd, java.util.logging.Logger log) {
         try {
@@ -95,13 +120,56 @@ public final class Spend {
     }
 
     /** Settle a request: add its cost (zero only for a known unbilled outcome), then clear pending in the same write. */
-    public synchronized void add(double usd) throws IOException {
+    public void add(double usd) throws IOException {
         if (budget <= 0) return;
         if (!Double.isFinite(usd) || usd < 0) throw new IOException("invalid AI cost; the pending request must be reconciled");
-        JsonObject o = read();
-        o.addProperty("usd", Math.round((o.get("usd").getAsDouble() + usd) * 1e6) / 1e6);
+        synchronized (Spend.class) {
+            JsonObject o = read();
+            o.addProperty("usd", Math.round((o.get("usd").getAsDouble() + usd) * 1e6) / 1e6);
+            clearMarker(o);
+            write(o);
+        }
+    }
+
+    private static void clearMarker(JsonObject o) {
         o.remove("pending");
-        write(o);
+        o.remove("serverStart");
+        o.remove("maxUsd");
+        o.remove("free");
+    }
+
+    // Status, optional calls and the writer use different Spend instances. Settle once, before rolling months.
+    private JsonObject current() throws IOException {
+        synchronized (Spend.class) {
+            JsonObject o = read();
+            if (!o.has("pending") || !o.get("pending").getAsBoolean()) return o;
+            if (!recoverable(o))
+                throw new IOException("the AI spend ledger (" + file.getFileName() + ") has an unsettled request; paid AI is off until its cost is reconciled and pending is removed");
+            BigDecimal maximum = BigDecimal.valueOf(o.get("maxUsd").getAsDouble()).setScale(6, RoundingMode.CEILING);
+            BigDecimal total = BigDecimal.valueOf(o.get("usd").getAsDouble()).add(maximum);
+            if (!Double.isFinite(total.doubleValue())) throw new IOException("invalid recovered AI cost");
+            o.addProperty("usd", total);
+            clearMarker(o);
+            write(o);
+            java.util.logging.Logger.getLogger("Masthead").warning("Counted $" + maximum.toPlainString()
+                    + " for an interrupted AI request in " + o.get("month").getAsString() + ".");
+            return read();
+        }
+    }
+
+    private static boolean recoverable(JsonObject o) {
+        if (!o.has("serverStart") || !o.has("maxUsd") || !o.get("serverStart").isJsonPrimitive()
+                || !o.getAsJsonPrimitive("serverStart").isNumber() || !o.get("maxUsd").isJsonPrimitive()
+                || !o.getAsJsonPrimitive("maxUsd").isNumber()) return false;
+        try {
+            long start = Long.parseLong(o.get("serverStart").getAsString());
+            double amount = o.get("maxUsd").getAsDouble();
+            if (start <= 0 || start >= SERVER_START || !Double.isFinite(amount)) return false;
+            if (!o.has("free")) return amount > 0;
+            return o.get("maxUsd").getAsBigDecimal().signum() == 0 && new com.google.gson.JsonPrimitive(true).equals(o.get("free"));
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     /** This month's ledger; a new month starts at 0. A missing file is a fresh start; a broken one throws. */
@@ -110,9 +178,13 @@ public final class Spend {
         JsonObject fresh = new JsonObject();
         fresh.addProperty("month", month);
         fresh.addProperty("usd", 0.0);
-        if (!Files.exists(file)) return fresh;
+        if (Files.notExists(file)) return fresh;
         try {
             JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!o.getAsJsonPrimitive("usd").isNumber() || !o.getAsJsonPrimitive("month").isString()
+                    || YearMonth.parse(o.get("month").getAsString()).isAfter(YearMonth.now())
+                    || (o.has("alerted") && !o.getAsJsonPrimitive("alerted").isString()))
+                throw new IllegalStateException("bad ledger month or amount");
             double usd = o.get("usd").getAsDouble();
             if (!(usd >= 0) || Double.isInfinite(usd)) throw new IllegalStateException("bad usd");
             if (o.has("pending") && (!o.get("pending").isJsonPrimitive() || !o.get("pending").getAsJsonPrimitive().isBoolean()))
