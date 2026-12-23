@@ -41,7 +41,7 @@ public final class MailDesk {
     public static final int MAX_PRINTED = 3;
     public static final Set<String> HELD_REASONS = Set.of("mean", "personal", "real_cheating", "location", "instructions", "unclear", "other");
     private static final Pattern MAIL_ID = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{8}");
-    /** Words that sound like a player is having a real hard time. The mailroom shows such a player the 988 line. */
+    /** Words that sound like a player is having a real hard time. The mailroom shows such a player the help line. */
     public static final Pattern WELLBEING = Pattern.compile(
             "(?i)\\b(kms|kill myself|killing myself|want to die|wanna die|suicide|suicidal|self[ -]?harm|hurt myself|hurting myself|unalive myself|nobody would care|no one would care)\\b");
 

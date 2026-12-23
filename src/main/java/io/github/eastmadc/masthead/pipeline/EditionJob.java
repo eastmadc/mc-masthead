@@ -198,6 +198,12 @@ public final class EditionJob {
         }
     }
 
+    /** From the player's data file, so only off the main thread. 0: not known (and in tests without a server). */
+    private static long firstPlayed(String uuid) {
+        try { return Bukkit.getOfflinePlayer(java.util.UUID.fromString(uuid)).getFirstPlayed(); }
+        catch (RuntimeException | LinkageError e) { return 0; }
+    }
+
     // ------------------------------------------------------------ the run (async)
     public String run(LocalDate date, boolean publish) throws Exception {
         return run(date, publish, null);
@@ -261,7 +267,7 @@ public final class EditionJob {
             // 2. facts
             boolean paused = GameNotes.newer(serverVersion, GameNotes.TESTED);   // the marks were checked for tested versions only
             FactsBuilder fb = new FactsBuilder(data, s).paperBuild(paperBuild).blockItems(blockItems).todayStats(todayStats).writeTo(out.factsDir()).construction(cons)
-                    .log(log::info).marks(paused ? Map.of() : marks);
+                    .log(log::info).firstPlayed(EditionJob::firstPlayed).marks(paused ? Map.of() : marks);
             JsonObject facts = fb.build(date, s.schedule().time());
             GameNotes.list(GameNotes.DEATH_TYPES, fb.deathTypes(), GameNotes.DEATH_TYPES_AFTER);
             if (fb.deathNamesSkipped()) GameNotes.note(GameNotes.DEATH_NAMES);

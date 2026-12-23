@@ -26,7 +26,31 @@ public final class StatsUnitTest {
         check(Stats.unit("glide_cm", l) == Stats.Unit.METRES && Stats.key("glide_cm", Stats.Unit.METRES).equals("glide_cm_m"), "glide_cm DISTANCE: metres, key glide_cm_m");
         check(Stats.key("fly_one_cm", Stats.Unit.METRES).equals("fly_m"), "fly_one_cm: key fly_m");
         ids();
+        fullCopy();
         System.out.println("StatsUnitTest PASS");
+    }
+
+    /** A copy stops at 2,000 player files: someone missing in a full one is not new, and a lifetime is not a day's numbers. */
+    static void fullCopy() throws Exception {
+        String back = "00000000-0000-0000-0000-00000000beef", stayed = "00000000-0000-0000-0000-000000000000";
+        Path today = Files.createTempDirectory("today"), last = Files.createTempDirectory("last");
+        String names = "[{\"uuid\":\"" + back + "\",\"name\":\"Back_1\"},{\"uuid\":\"" + stayed + "\",\"name\":\"Stayed_1\"}]";
+        for (Path d : List.of(today, last)) Files.writeString(d.resolve("usercache.json"), names);
+        Files.writeString(today.resolve(back + ".json"), played(400));
+        Files.writeString(today.resolve(stayed + ".json"), played(52));
+        for (int i = 0; i < 1999; i++) Files.writeString(last.resolve(String.format("00000000-0000-0000-0000-%012d.json", i)), played(50));
+        var now = Stats.load(today);
+        var day = Stats.delta(now, Stats.load(last, now, s -> { }), k -> false);
+        check(day.get("Back_1").dbl("play_min") == 24000, "the last copy was not full: missing there is new, all of it counts");
+        Files.writeString(last.resolve("00000000-0000-0000-0000-000000001999.json"), played(50));
+        var prev = Stats.load(last, now, s -> { });
+        day = Stats.delta(now, prev, k -> false);
+        check(!day.containsKey("Back_1") && prev.containsKey("Back_1"), "the last copy was full: 400 hours are not one day's, and Back_1 is not new: " + day.keySet());
+        check(day.get("Stayed_1").dbl("play_min") == 120, "who is in both copies has the difference");
+    }
+
+    static String played(int hours) {
+        return "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":" + hours * 72000L + "}},\"DataVersion\":4440}";
     }
 
     /** J1(b): the hand sets of game ids here are in some committed fixture. J1(g): the tripwires on the newest. */

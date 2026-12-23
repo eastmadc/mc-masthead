@@ -10,8 +10,10 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -21,13 +23,20 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -73,7 +82,36 @@ public final class BlotterOwnerTest {
     }
 
     static Player player(String name, UUID id) {
-        return fake(Player.class, Map.of("getName", a -> name, "getUniqueId", a -> id));
+        return player(name, id, new HashMap<>(), new HashMap<>());
+    }
+
+    static Player player(String name, UUID id, Map<Material, Integer> has, Map<Material, Integer> cursor) {
+        PlayerInventory inv = fake(PlayerInventory.class, Map.of("getContents", a -> stacks(has)));
+        return fake(Player.class, Map.of("getName", a -> name, "getUniqueId", a -> id, "getInventory", a -> inv,
+                "getItemOnCursor", a -> stacks(cursor)[0]));
+    }
+
+    /** An item without a server behind it. */
+    static final class Stack extends ItemStack {
+        final Material type;
+        final int amount;
+        Stack(Material type, int amount) { this.type = type; this.amount = amount; }
+        @Override public Material getType() { return type; }
+        @Override public int getAmount() { return amount; }
+        @Override public ItemStack clone() { return this; }   // the drag event hands out a copy
+        @Override public org.bukkit.inventory.meta.ItemMeta getItemMeta() {
+            return type == Material.BUNDLE ? fake(org.bukkit.inventory.meta.BundleMeta.class, Map.of("getItems", a -> java.util.Arrays.asList(stacks(inBundle)))) : null;
+        }
+    }
+
+    static final Map<Material, Integer> inBundle = new HashMap<>();   // the one bundle of these tests
+
+    static ItemStack[] stacks(Map<Material, Integer> m) {
+        List<ItemStack> out = new ArrayList<>();
+        out.add(null);   // an empty slot
+        m.forEach((k, n) -> { if (n > 0) out.add(new Stack(k, n)); });
+        if (out.size() > 1) out.removeFirst();
+        return out.toArray(ItemStack[]::new);
     }
 
     public static void main(String[] args) throws Exception {
@@ -205,7 +243,8 @@ public final class BlotterOwnerTest {
                 counts.clear();
             }
         }
-        homes.put(aId, new Location(fake(World.class, Map.of()), 100, 64, 100));
+        World other = fake(World.class, Map.of());   // a Location holds its world weakly, so keep it
+        homes.put(aId, new Location(other, 100, 64, 100));
         homes.put(bId, new Location(w, 100, 65, 100));
         b.onBreak(new BlockBreakEvent(bed(w, Bed.Part.HEAD, BlockFace.NORTH), player("Player_C", UUID.randomUUID())));
         t(counts.isEmpty(), "#1 same x,z on a different floor or world " + counts);
@@ -250,6 +289,7 @@ public final class BlotterOwnerTest {
         t(logged.isEmpty(), "no handler failed quietly " + logged);
         counts.clear();
         changingBeds(b, counts, online, saved, pending, logged);
+        whoMovedIt(b, counts, stamped, chest, online, logged);
         server.set(null, original);
 
         if (fails > 0) { System.out.println(fails + " failed"); System.exit(1); }
@@ -265,13 +305,306 @@ public final class BlotterOwnerTest {
 
     // Dispatch by event type so the same tests run on the version without a quit listener.
     static void quit(Blotter b, Player player) throws Exception {
+        fire(b, new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
+    }
+
+    static void fire(Blotter b, org.bukkit.event.Event event) throws Exception {
         for (var method : Blotter.class.getMethods()) {
             EventHandler handler = method.getAnnotation(EventHandler.class);
             if (handler != null && handler.priority() == EventPriority.MONITOR && method.getParameterCount() == 1
-                    && method.getParameterTypes()[0] == PlayerQuitEvent.class) {
-                method.invoke(b, new PlayerQuitEvent(player, (net.kyori.adventure.text.Component) null, PlayerQuitEvent.QuitReason.DISCONNECTED));
+                    && method.getParameterTypes()[0] == event.getClass()) {
+                method.invoke(b, event);
             }
         }
+    }
+
+    /** Someone at A's chest: what they carry, what is on their cursor, and the chest as they see it. */
+    static final class Visitor {
+        final Map<Material, Integer> has = new HashMap<>(), cursor = new HashMap<>();
+        final Player player;
+        final InventoryView view;
+        Visitor(String name, Inventory chest) {
+            player = player(name, UUID.randomUUID(), has, cursor);
+            view = fake(InventoryView.class, Map.of("getPlayer", a -> player, "getTopInventory", a -> chest));
+        }
+    }
+
+    static void move(Map<Material, Integer> from, Map<Material, Integer> to, Material m, int n) {
+        from.merge(m, -n, Integer::sum);
+        to.merge(m, n, Integer::sum);
+    }
+
+    static Item onGround(Material m, int n) {
+        return fake(Item.class, Map.of("getItemStack", a -> new Stack(m, n)));
+    }
+
+    /** The chest closes: the lines about its items must be exactly these ("took_from iron_ingot 32"). */
+    static void closed(Blotter b, Map<String, Long> counts, Visitor v, String what, String... lines) {
+        b.onClose(new InventoryCloseEvent(v.view));
+        List<String> got = new ArrayList<>();
+        counts.forEach((k, n) -> {
+            String[] p = k.split("\t");
+            if (p[1].equals(v.player.getName()) && !p[0].equals("opened_container")) got.add(p[0] + " " + p[3] + " " + n);
+        });
+        t(got.equals(List.of(lines)), what + " " + got);
+        counts.clear();
+    }
+
+    /** Two players, a hopper, the ground: only what a player moved between the chest and themselves is theirs. */
+    static void whoMovedIt(Blotter b, Map<String, Long> counts, Chest owned, Chest unowned, List<Player> online, List<String> logged) throws Exception {
+        logged.clear();   // the unreadable players above are logged on purpose
+        Material iron = Material.IRON_INGOT;
+        Field blockType = Material.class.getDeclaredField("blockType");   // isAir() asks the server's registry; neither of these is air
+        blockType.setAccessible(true);
+        for (Material m : List.of(iron, Material.SHULKER_BOX, Material.BUNDLE)) blockType.set(m, (com.google.common.base.Supplier<Object>) () -> null);
+        Map<Material, Integer> chest = new HashMap<>(), elsewhere = new HashMap<>();   // elsewhere: a hopper, another player
+        chest.put(iron, 600);
+        chest.put(Material.SHULKER_BOX, 1);
+        Inventory single = fake(Inventory.class, Map.of("getContents", a -> stacks(chest), "getHolder", a -> owned));
+        Visitor ben = new Visitor("Ben", single), cara = new Visitor("Cara", single);
+        InventoryOpenEvent benOpens = new InventoryOpenEvent(ben.view), caraOpens = new InventoryOpenEvent(cara.view);
+
+        b.onOpen(benOpens);
+        move(chest, elsewhere, iron, 32);
+        closed(b, counts, ben, "the owner or a hopper took it, Ben only looked: no line");
+        b.onOpen(benOpens);
+        move(elsewhere, chest, iron, 32);
+        closed(b, counts, ben, "the owner or a hopper put it in, Ben only looked: no line");
+        b.onOpen(benOpens);
+        move(chest, ben.has, iron, 32);
+        closed(b, counts, ben, "Ben took it (shift-click)", "took_from iron_ingot 32");
+        b.onOpen(benOpens);
+        move(ben.has, chest, iron, 32);
+        closed(b, counts, ben, "Ben left it", "left_in iron_ingot 32");
+        b.onOpen(benOpens);
+        move(chest, ben.cursor, iron, 16);
+        closed(b, counts, ben, "still on the cursor when the chest closes (also by death or disconnect)", "took_from iron_ingot 16");
+        ben.cursor.clear();
+        b.onOpen(benOpens);
+        move(chest, ben.has, iron, 10);
+        move(chest, elsewhere, iron, 20);
+        closed(b, counts, ben, "Ben and a hopper took some: only Ben's", "took_from iron_ingot 10");
+        b.onOpen(benOpens);
+        b.onOpen(caraOpens);
+        move(chest, ben.has, iron, 10);
+        move(chest, cara.has, iron, 20);
+        b.onClose(new InventoryCloseEvent(cara.view));
+        t(Long.valueOf(20).equals(counts.get("took_from\tCara\tPlayer_A\tiron_ingot")), "two at once: Cara's own 20 " + counts);
+        closed(b, counts, ben, "two at once: Ben's own 10", "took_from iron_ingot 10");
+
+        b.onOpen(benOpens);
+        chest.merge(iron, -32, Integer::sum);
+        fire(b, new PlayerDropItemEvent(ben.player, onGround(iron, 32)));
+        closed(b, counts, ben, "thrown straight out of the chest: taken", "took_from iron_ingot 32");
+        b.onOpen(benOpens);
+        chest.merge(iron, -32, Integer::sum);   // the owner takes it and throws it to Ben
+        fire(b, new EntityPickupItemEvent(ben.player, onGround(iron, 32), 0));
+        ben.has.merge(iron, 32, Integer::sum);
+        closed(b, counts, ben, "picked up from the ground: not from the chest");
+        b.onOpen(benOpens);
+        fire(b, new PlayerDropItemEvent(ben.player, onGround(iron, 16)));
+        ben.has.merge(iron, -16, Integer::sum);
+        chest.merge(iron, 16, Integer::sum);    // a hopper adds as much
+        closed(b, counts, ben, "his own, thrown away: not left in the chest");
+        b.onOpen(benOpens);
+        ben.has.merge(iron, 32, Integer::sum);
+        closed(b, counts, ben, "a gift from a command: nothing left the chest, no line");
+        b.onOpen(benOpens);
+        move(chest, ben.has, Material.SHULKER_BOX, 1);
+        closed(b, counts, ben, "a shulker box taken", "took_from shulker_box 1");
+
+        // bundles: a click moves items into or out of one, and the bundle itself stays
+        ben.cursor.put(Material.BUNDLE, 1);
+        b.onOpen(benOpens);
+        move(chest, inBundle, iron, 32);
+        closed(b, counts, ben, "Ben took it into the bundle on his cursor", "took_from iron_ingot 32");
+        b.onOpen(benOpens);
+        move(inBundle, ben.has, iron, 32);
+        move(chest, elsewhere, iron, 32);
+        closed(b, counts, ben, "his own, out of his own bundle, while a hopper takes as much: no line");
+        ben.cursor.clear();
+
+        for (boolean stampLeft : List.of(true, false)) halfKnown(b, counts, owned, unowned, stampLeft);
+        for (boolean mineLeft : List.of(true, false)) twoOwners(b, counts, owned, online, mineLeft);
+        t(logged.isEmpty(), "container handlers completed without errors " + logged);
+        for (String h : List.of("onOpen", "onPickup", "onDrop", "onClick", "onDrag")) t(java.util.Arrays.stream(Blotter.class.getMethods()).filter(m -> m.getName().equals(h))
+                .anyMatch(m -> m.getAnnotation(EventHandler.class).ignoreCancelled()), h + " leaves out what another plugin cancelled");
+    }
+
+    static DoubleChestInventory pair(Chest leftChest, Chest rightChest, Map<Material, Integer> inLeft, Map<Material, Integer> inRight) {
+        Inventory left = fake(Inventory.class, Map.of("getHolder", a -> leftChest)), right = fake(Inventory.class, Map.of("getHolder", a -> rightChest));
+        InventoryHolder[] both = new InventoryHolder[1];
+        DoubleChestInventory pair = fake(DoubleChestInventory.class, Map.of("getHolder", a -> both[0], "getLeftSide", a -> left, "getRightSide", a -> right, "getContents", a -> {
+            ItemStack[] all = new ItemStack[54];
+            System.arraycopy(stacks(inLeft), 0, all, 26, 1);   // the last slot of the left half, the first one of the right half
+            System.arraycopy(stacks(inRight), 0, all, 27, 1);
+            return all;
+        }));
+        both[0] = new DoubleChest(pair);
+        return pair;
+    }
+
+    /** Ann's chest is older than Masthead, so it has no stamp; Player_A's new one joined it. Nothing is known about Ann's half. */
+    static void halfKnown(Blotter b, Map<String, Long> counts, Chest stamped, Chest unstamped, boolean stampLeft) throws Exception {
+        Material iron = Material.IRON_INGOT;
+        String which = stampLeft ? " (stamp left)" : " (stamp right)";
+        Map<Material, Integer> known = new HashMap<>(Map.of(iron, 300)), unknown = new HashMap<>(Map.of(iron, 300)), elsewhere = new HashMap<>();
+        Inventory pair = stampLeft ? pair(stamped, unstamped, known, unknown) : pair(unstamped, stamped, unknown, known);
+        Visitor ann = new Visitor("Ann", pair), dan = new Visitor("Dan", pair);
+        InventoryOpenEvent annOpens = new InventoryOpenEvent(ann.view), danOpens = new InventoryOpenEvent(dan.view);
+
+        b.onOpen(annOpens);
+        t(counts.isEmpty(), "Ann goes to her own old chest: no line for opening it" + which + " " + counts);
+        move(unknown, ann.has, iron, 64);
+        closed(b, counts, ann, "Ann takes her own from the unstamped half: no line" + which);
+        b.onOpen(annOpens);
+        move(unknown, ann.has, iron, 32);
+        move(known, elsewhere, iron, 32);
+        closed(b, counts, ann, "Ann takes her own while a hopper empties the stamped half: no line" + which);
+        b.onOpen(annOpens);
+        move(ann.has, unknown, iron, 32);
+        closed(b, counts, ann, "put in the unstamped half: no line" + which);
+        b.onOpen(danOpens);
+        move(known, dan.has, iron, 5);
+        move(known, elsewhere, iron, 50);
+        closed(b, counts, dan, "Dan takes from the stamped half: only his own" + which, "took_from iron_ingot 5");
+        b.onOpen(danOpens);
+        move(dan.has, known, iron, 5);
+        closed(b, counts, dan, "put in the stamped half" + which, "left_in iron_ingot 5");
+        b.onOpen(danOpens);
+        move(unknown, dan.has, iron, 5);
+        t(counts.isEmpty(), "whether Dan came for the stamped half is not known: no line for opening it" + which + " " + counts);
+        closed(b, counts, dan, "Dan takes from the unstamped half: whose it is is not known, no line" + which);
+
+        Visitor eve = new Visitor("Eve", pair(unstamped, unstamped, known, unknown));
+        b.onOpen(new InventoryOpenEvent(eve.view));
+        move(known, eve.has, iron, 5);
+        t(counts.isEmpty(), "no stamp on either half: no line for opening it " + counts);
+        closed(b, counts, eve, "no stamp on either half: no line");
+    }
+
+    /** The chests of Player_A and Player_B stand side by side and joined: each half still has its own owner. */
+    @SuppressWarnings("unchecked")
+    static void twoOwners(Blotter b, Map<String, Long> counts, Chest chestOfA, List<Player> online, boolean mineLeft) throws Exception {
+        Material iron = Material.IRON_INGOT;
+        String which = mineLeft ? " (B's half left)" : " (B's half right)";
+        UUID bId = ((Map<UUID, String>) field(b, "names")).entrySet().stream().filter(e -> e.getValue().equals("Player_B")).findFirst().orElseThrow().getKey();
+        PersistentDataContainer stamp = fake(PersistentDataContainer.class, Map.of("get", a -> bId.toString()));
+        Block[] block = new Block[1];
+        Chest chestOfB = fake(Chest.class, Map.of("getPersistentDataContainer", a -> stamp, "getType", a -> Material.CHEST, "getBlock", a -> block[0]));
+        Map<Material, Integer> mine = new HashMap<>(Map.of(iron, 300)), theirs = new HashMap<>(Map.of(iron, 300)), elsewhere = new HashMap<>();
+        Inventory pair = mineLeft ? pair(chestOfB, chestOfA, mine, theirs) : pair(chestOfA, chestOfB, theirs, mine);
+        Visitor me = new Visitor("Player_B", pair), dan = new Visitor("Dan", pair);
+        InventoryOpenEvent open = new InventoryOpenEvent(me.view);
+
+        b.onOpen(open);
+        t(counts.isEmpty(), "opening the chest one has half of is no news" + which + " " + counts);
+        move(mine, me.has, iron, 64);
+        closed(b, counts, me, "taken from one's own half: no line" + which);
+        b.onOpen(open);
+        move(theirs, me.has, iron, 32);
+        t(!counts.containsKey("took_from\tPlayer_B\tPlayer_A\tiron_ingot"), "nothing before the chest closes");
+        closed(b, counts, me, "taken from the other half" + which, "took_from iron_ingot 32");
+        b.onOpen(open);
+        fire(b, click(me));
+        move(theirs, me.cursor, iron, 32);
+        me.cursor.clear();   // as on Paper: the cursor is empty before the event, the two slots are filled after it
+        fire(b, new InventoryDragEvent(me.view, null, new Stack(iron, 32), false, Map.of(28, new Stack(iron, 16), 29, new Stack(iron, 16))));
+        mine.merge(iron, 32, Integer::sum);
+        closed(b, counts, me, "moved from the other half to one's own" + which, "took_from iron_ingot 32");
+        b.onOpen(open);
+        move(theirs, mine, iron, 32);
+        closed(b, counts, me, "someone else or hoppers moved it to B's half, B only looked: no line" + which);
+        b.onOpen(open);
+        move(mine, me.has, iron, 32);
+        move(theirs, elsewhere, iron, 32);
+        closed(b, counts, me, "taken from one's own half while someone else empties the other: no line" + which);
+        b.onOpen(open);
+        mine.merge(iron, -20, Integer::sum);
+        fire(b, new PlayerDropItemEvent(me.player, onGround(iron, 20)));
+        move(theirs, elsewhere, iron, 20);
+        closed(b, counts, me, "thrown straight out of one's own half while someone else empties the other: no line" + which);
+        b.onOpen(open);
+        theirs.merge(iron, -20, Integer::sum);
+        fire(b, new PlayerDropItemEvent(me.player, onGround(iron, 20)));
+        closed(b, counts, me, "thrown straight out of the other half" + which, "took_from iron_ingot 20");
+        b.onOpen(open);
+        move(me.has, theirs, iron, 8);
+        closed(b, counts, me, "put in the other half" + which, "left_in iron_ingot 8");
+        b.onOpen(open);
+        move(me.has, mine, iron, 8);
+        closed(b, counts, me, "put in one's own half: no line" + which);
+
+        // B is here for the first time: the list of names does not have them yet
+        Map<UUID, String> names = (Map<UUID, String>) field(b, "names");
+        names.remove(bId);
+        online.add(player("Player_B", bId));
+        b.onOpen(open);
+        move(mine, me.has, iron, 16);
+        closed(b, counts, me, "a new player's own half: no line" + which);
+        online.clear();
+        names.put(bId, "Player_B");
+
+        // someone who owns neither half: each owner's own loss, never counted twice
+        b.onOpen(new InventoryOpenEvent(dan.view));
+        move(theirs, dan.has, iron, 10);
+        move(mine, dan.has, iron, 5);
+        b.onClose(new InventoryCloseEvent(dan.view));
+        t(counts.equals(Map.of("opened_container\tDan\tPlayer_A\tchest", 1L, "opened_container\tDan\tPlayer_B\tchest", 1L,
+                "took_from\tDan\tPlayer_A\tiron_ingot", 10L, "took_from\tDan\tPlayer_B\tiron_ingot", 5L)), "a stranger takes from both halves" + which + " " + counts);
+        counts.clear();
+        List<Map<Material, Integer>> halves = List.of(theirs, mine);
+        for (int i = 0; i < 2; i++) {   // from Player_A's half, from Player_B's half
+            Map<Material, Integer> his = halves.get(i), other = halves.get(1 - i);
+            String owner = i == 0 ? "Player_A" : "Player_B", at = " at " + owner + "'s half" + which + " ";
+            b.onOpen(new InventoryOpenEvent(dan.view));
+            move(his, dan.has, iron, 10);
+            move(other, elsewhere, iron, 10);
+            t(moved(b, counts, dan).isEmpty(), "Dan takes 10, a hopper 10 from the other half: whose he took is not known, no line" + at + counts);
+            b.onOpen(new InventoryOpenEvent(dan.view));
+            move(dan.has, his, iron, 10);
+            move(elsewhere, other, iron, 10);
+            t(moved(b, counts, dan).isEmpty(), "the same with 10 put in: no line" + at + counts);
+            b.onOpen(new InventoryOpenEvent(dan.view));
+            move(his, dan.has, iron, 10);
+            move(his, elsewhere, iron, 10);
+            Map<String, Long> got = moved(b, counts, dan);
+            t(got.equals(Map.of("took_from\tDan\t" + owner + "\tiron_ingot", 10L)), "Dan takes 10, a hopper 10 from the same half: only that owner is named" + at + got);
+            b.onOpen(new InventoryOpenEvent(dan.view));
+            move(dan.has, his, iron, 6);
+            move(dan.has, other, iron, 4);
+            got = moved(b, counts, dan);
+            t(got.equals(Map.of("left_in\tDan\t" + owner + "\tiron_ingot", 6L, "left_in\tDan\t" + (i == 0 ? "Player_B" : "Player_A") + "\tiron_ingot", 4L)),
+                    "Dan puts 6 and 4 in: both owners by name" + at + got);
+        }
+
+        // B's own hopper fills both halves, A's too
+        org.bukkit.block.data.type.Hopper down = fake(org.bukkit.block.data.type.Hopper.class, Map.of("getFacing", a -> BlockFace.DOWN));
+        org.bukkit.block.Hopper state = fake(org.bukkit.block.Hopper.class, Map.of("getPersistentDataContainer", a -> stamp));
+        Block hopper = fake(Block.class, Map.of("getType", a -> Material.HOPPER, "getBlockData", a -> down, "getState", a -> state)), air = fake(Block.class, Map.of("getType", a -> Material.AIR));
+        block[0] = fake(Block.class, Map.of("getType", a -> Material.CHEST, "getRelative", a -> a[0] == BlockFace.UP ? hopper : air));
+        b.onOpen(open);
+        move(theirs, me.has, iron, 10);
+        closed(b, counts, me, "one's own hopper feeds the chest: no line" + which);
+    }
+
+    /** The chest closes: every line about items, with the exact owner. */
+    static Map<String, Long> moved(Blotter b, Map<String, Long> counts, Visitor v) {
+        b.onClose(new InventoryCloseEvent(v.view));
+        Map<String, Long> got = new HashMap<>(counts);
+        got.keySet().removeIf(k -> k.startsWith("opened_container"));
+        counts.clear();
+        return got;
+    }
+
+    static InventoryClickEvent click(Visitor v) {
+        return new InventoryClickEvent(v.view, org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, 0, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL);
+    }
+
+    static Object field(Blotter b, String name) throws Exception {
+        Field f = Blotter.class.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(b);
     }
 
     static void checkBreak(Blotter b, Map<String, Long> counts, Block bed, Player breaker, String owner, String what) {

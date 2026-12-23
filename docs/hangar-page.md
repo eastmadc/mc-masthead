@@ -151,6 +151,8 @@ Permissions: `masthead.use` (everyone), `masthead.write` (everyone; letters), `m
 - The worried-letter alert is a help, not a safety system. The built-in phrase list is short, and the AI editor can
   miss a letter.
 - The word filter and the worry phrases know English only.
+- When that phrase list catches a letter, the player is shown the US crisis number 988. Set the number for your country
+  in `features.crisis-number`.
 - Letters need an alert channel (ntfy or a private Discord webhook) and an AI writer. Without both, `/letter` stays
   closed.
 - The built-in web server is small: it closes every connection 15 seconds after it opens. On a big public server,

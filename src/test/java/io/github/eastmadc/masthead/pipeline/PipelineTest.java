@@ -72,7 +72,55 @@ public final class PipelineTest {
         stoppedPrivacy(root.resolve("u"));
         statsNotes(root.resolve("v"));
         deathNotes(root.resolve("x"));
+        newcomers(root.resolve("y"));
         System.out.println("PipelineTest PASS (" + checks + " checks)");
+    }
+
+    /** A full copy (2,000 files) left players out: only the server knows who is new since then and who came back. */
+    static void newcomers(Path root) throws Exception {
+        LocalDate sunday = DAY.plusDays(5);
+        long hour = 3_600_000, now = System.currentTimeMillis();
+        String id = "00000000-0000-0000-0000-0000000001";   // + two digits
+        Map<String, Long> first = Map.of(id + "01", now - 2 * hour, id + "02", now - 9000 * hour, id + "03", now - hour, id + "04", 0L);
+        Map<String, String> names = Map.of(id + "01", "New_1", id + "02", "Back_1", id + "03", "Lost_1", id + "04", "Unknown_1");
+        for (int files : new int[]{2000, 1999}) {
+            World w = new World(root.resolve("" + files), false);
+            Path last = w.data.resolve("stats").resolve(DAY.minusDays(1).toString());
+            for (int i = 1000; i < 1000 + files - 2; i++) Files.writeString(last.resolve(String.format("00000000-0000-0000-0000-%012d.json", i)), "{}");
+            Files.setLastModifiedTime(last, java.nio.file.attribute.FileTime.fromMillis(now - 3 * hour));
+            StringBuilder cache = new StringBuilder(Files.readString(w.root.resolve("usercache.json")).replace("]", "")), joins = new StringBuilder();
+            long noon = LocalDateTime.of(sunday.minusDays(1), LocalTime.NOON).toEpochSecond(ZoneOffset.UTC);
+            for (String u : names.keySet()) {
+                Files.writeString(w.live.resolve(u + ".json"), World.stats(1200 * 60 * (u.endsWith("01") ? 1 : 400), 1));   // Lost_1: 400 hours, but "first played" an hour ago
+                cache.append(",{\"uuid\":\"").append(u).append("\",\"name\":\"").append(names.get(u)).append("\"}");
+                joins.append("{\"t\":").append(noon).append(",\"k\":\"join\",\"p\":\"").append(names.get(u)).append("\"}\n");
+            }
+            Files.writeString(w.root.resolve("usercache.json"), cache + "]");
+            Files.writeString(w.data.resolve("events").resolve(sunday.minusDays(1) + ".jsonl"), joins);
+            java.util.Set<String> asked = new java.util.TreeSet<>();
+            java.lang.reflect.Field server = org.bukkit.Bukkit.class.getDeclaredField("server");
+            server.setAccessible(true);
+            server.set(null, java.lang.reflect.Proxy.newProxyInstance(PipelineTest.class.getClassLoader(), new Class<?>[]{org.bukkit.Server.class}, (px, m, a) -> {
+                if (!m.getName().equals("getOfflinePlayer") || !(a[0] instanceof java.util.UUID u)) return null;
+                asked.add(u.toString());
+                return java.lang.reflect.Proxy.newProxyInstance(PipelineTest.class.getClassLoader(), new Class<?>[]{org.bukkit.OfflinePlayer.class},
+                        (py, m2, a2) -> m2.getName().equals("getFirstPlayed") ? first.getOrDefault(u.toString(), 0L) : null);
+            }));
+            try { w.job(s -> new Fake(false, false), new Rec(true, true), new Logs()).run(sunday, true, "a test of the plain edition"); }
+            finally { server.set(null, null); }
+            JsonObject f = JsonParser.parseString(Files.readString(w.data.resolve("data/" + sunday + ".json"))).getAsJsonObject();
+            if (files == 1999) {
+                check(asked.isEmpty() && f.getAsJsonArray("new_players").size() == 4, "the last copy was not full: missing there is new, and the server is not asked: " + asked + f.get("new_players"));
+                continue;
+            }
+            check(f.get("new_players").toString().equals("[\"New_1\"]"), "the last copy was full: only who first played after it is new: " + f.get("new_players"));
+            for (String part : List.of("today", "week")) {
+                JsonObject rows = f.getAsJsonObject(part);
+                check(rows.has("New_1") && rows.getAsJsonObject("New_1").get("play_min").getAsDouble() == 60, part + ": the new player's first hour counts: " + rows.get("New_1"));
+                for (String n : List.of("Back_1", "Lost_1", "Unknown_1")) check(!rows.has(n), part + ": 400 hours are not one day's: " + n + " " + rows.get(n));
+            }
+            check(asked.equals(first.keySet()), "the server is asked about the missing players only: " + asked);
+        }
     }
 
     // ------------------------------------------------------------ T4
@@ -510,7 +558,7 @@ public final class PipelineTest {
                 && sb.construction().forgetAfterDays() == 90 && sb.construction().optedIn().size() >= 9, "example preset: practice run, opt-in list, 90 days");
         // shipped files (build/classes holds the resources)
         String py = new String(PipelineTest.class.getResourceAsStream("/plugin.yml").readAllBytes(), StandardCharsets.UTF_8);
-        check(py.matches("(?s).*version: '1\\.1\\.4(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.1.4, 1.1.4-alpha.N, 1.1.4-beta.N or 1.1.4-rc.N (R14)");
+        check(py.matches("(?s).*version: '1\\.1\\.5(-(alpha|beta|rc)\\.\\d+)?'.*"), "plugin.yml version is 1.1.5, 1.1.5-alpha.N, 1.1.5-beta.N or 1.1.5-rc.N (R14)");
         check(py.contains("authors: [eastmadc]"), "plugin.yml author is the handle, not a real name (R5)");
         String page = io.github.eastmadc.masthead.edition.Pages.index(load(""), new com.google.gson.JsonObject(), "", List.of(), java.time.LocalDate.of(2026, 11, 5), true);
         check(!page.contains("googleapis") && !page.contains("gstatic") && page.contains("Written by an AI"), "the page loads nothing from other websites and says it is AI-written (R7, R11)");
@@ -1428,12 +1476,7 @@ public final class PipelineTest {
         YamlConfiguration after = YamlConfiguration.loadConfiguration(d.resolve("state.yml").toFile());
         for (int i = 0; i < ts.length; i++) check(after.getInt("k" + i) == 49, "key k" + i + " kept");
         check(after.getInt("qr-map-id") == 7, "the QR map id survives every write");
-        // CC-8: /masthead reload names the settings that need a restart instead of quietly ignoring them
-        Settings a = Settings.defaults(), b2 = new Settings(a.paper(), a.tone(), a.owner(), a.privacy(), a.schedule(), a.writer(), a.web(),
-                new Settings.Features(true, false, false, true, 3, ""), a.alerts());
-        check(io.github.eastmadc.masthead.Masthead.restartNeeded(a, b2, Map.of("news", List.of()), Map.of("news", List.of("paper")))
-                .equals(List.of("features.blotter", "features.readership", "commands")), "restart needed for blotter, readership, commands");
-        check(io.github.eastmadc.masthead.Masthead.restartNeeded(a, a, Map.of(), Map.of()).isEmpty(), "nothing to restart for");
+        Settings a = Settings.defaults();
         // I1: /masthead reload says that a player hidden just now is still in the paper that is already out
         Settings h1 = new Settings(a.paper(), a.tone(), a.owner(), new Settings.Privacy(List.of("Bob_22"), List.of(), 40), a.schedule(), a.writer(), a.web(), a.features(), a.alerts()),
                 h2 = new Settings(a.paper(), a.tone(), a.owner(), new Settings.Privacy(List.of("bob_22", "Kai_Ore"), List.of(), 40), a.schedule(), a.writer(), a.web(), a.features(), a.alerts());
@@ -1510,6 +1553,15 @@ public final class PipelineTest {
         check(io.github.eastmadc.masthead.collect.StatsSnapshot.copy(live, root, data, DAY) == 2
                 && Files.isRegularFile(data.resolve("stats").resolve(DAY.toString()).resolve(bad.getFileName())), "the next run takes the whole snapshot");
         check(perms(data.resolve("stats")).equals("rwx------"), "stats/ made by the first snapshot is 700: " + perms(data.resolve("stats")));
+        // more player files than a copy holds: the ones that changed last are in it
+        Path many = Files.createDirectories(root.resolve("many")), copied = root.resolve("many-copied");
+        for (int i = 0; i < 2020; i++) {
+            Path f = Files.writeString(many.resolve(String.format("00000000-0000-0000-0000-%012d.json", i)), "{}");
+            Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(1_700_000_000_000L + (i * 7 % 2020) * 1000L));
+        }
+        check(io.github.eastmadc.masthead.collect.StatsSnapshot.copyInto(many, root, copied) == 2000, "a copy holds 2,000 player files");
+        for (int i = 0; i < 2020; i++) check(Files.exists(copied.resolve(String.format("00000000-0000-0000-0000-%012d.json", i))) == (i * 7 % 2020 >= 20),
+                "only the 20 that changed longest ago are left out: " + i);
     }
 
     static final class World {

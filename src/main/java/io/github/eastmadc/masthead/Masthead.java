@@ -52,8 +52,7 @@ public final class Masthead extends JavaPlugin {
     private Concerns concerns;
     private Object letterLogFilter;   // keeps /letter <text> out of the server log (LetterLogFilter)
     private final AtomicBoolean running = new AtomicBoolean();
-    private Settings started = Settings.defaults();   // the settings the recorders and command names were set up with
-    private Map<String, List<String>> startedAliases = Map.of();
+    private Map<String, List<String>> startedAliases = Map.of();   // the extra command names this start registered
     // today's tries, also kept in memory in case state.yml cannot be saved (so a broken disk never means a try every 30 s)
     private String memTryDate = "";
     private int memTries;
@@ -114,17 +113,13 @@ public final class Masthead extends JavaPlugin {
     /** Everything that runs on the settings: at server start, or (M1) on the first /masthead reload that finds a good config.yml. */
     private void start() {
         Settings s = settings;
-        started = s;
         startedAliases = aliases();
         recorder = new Recorder(this, s.features().readership());
         Bukkit.getPluginManager().registerEvents(recorder, this);
-        if (s.features().blotter()) {
-            blotter = new Blotter(this);
-            Bukkit.getPluginManager().registerEvents(blotter, this);
-        }
+        switchBlotter(s.features().blotter());
         concerns = new Concerns(getDataFolder().toPath(), getLogger(), a -> new Notifier(a, getLogger()));
         mailroom = new Mailroom(this, this::settings, concerns);
-        game = new InGame(this, this::settings, mailroom, blotter, this::admin);
+        game = new InGame(this, this::settings, mailroom, this::admin);
         io.github.eastmadc.masthead.game.KnownNames.refresh(this);   // player names for tab complete, read in the background
         Bukkit.getPluginManager().registerEvents(game, this);
         for (String c : List.of("news", "awards", "stats", "letter", "masthead")) {
@@ -163,6 +158,18 @@ public final class Masthead extends JavaPlugin {
         getLogger().info(writerLine());
         getLogger().info(s.paper().name() + " ready: writer " + s.writer().mode() + ", web " + s.web().mode()
                 + ", edition at " + s.schedule().time() + ", " + mailroomLine() + (configProblems.isEmpty() ? "" : " (" + configProblems.size() + " config problem(s), see above)"));
+    }
+
+    /** features.blotter, at start-up and on every reload: only a change does anything, so a reload loses no counts. */
+    private void switchBlotter(boolean on) {
+        if (on == (blotter != null)) return;
+        if (on) {
+            blotter = new Blotter(this);
+            Bukkit.getPluginManager().registerEvents(blotter, this);
+        } else {
+            blotter.stop();
+            blotter = null;
+        }
     }
 
     @Override
@@ -334,19 +341,6 @@ public final class Masthead extends JavaPlugin {
         return m;
     }
 
-    /**
-     * Settings that are only read at start-up: the Police Blotter and readership recorders are set up then, and so are
-     * the extra command names. /masthead reload compares them with what the server started with, and says so instead of
-     * quietly ignoring a change.
-     */
-    public static List<String> restartNeeded(Settings before, Settings after, Map<String, List<String>> aliasesBefore, Map<String, List<String>> aliasesAfter) {
-        List<String> out = new ArrayList<>();
-        if (before.features().blotter() != after.features().blotter()) out.add("features.blotter");
-        if (before.features().readership() != after.features().readership()) out.add("features.readership");
-        if (!aliasesBefore.equals(aliasesAfter)) out.add("commands");
-        return out;
-    }
-
     /** /masthead reload: a paper already out still names a player hidden just now. The line that says so, or "" when no name was added. */
     public static String newlyHidden(Settings before, Settings after) {
         for (String n : after.privacy().hidePlayers())
@@ -501,6 +495,8 @@ public final class Masthead extends JavaPlugin {
                 if (job == null) start();   // M1: the first good config.yml since the server started
                 else {
                     construction.apply(settings);   // never doubles the recorder or its timer
+                    recorder.readership(settings.features().readership());
+                    switchBlotter(settings.features().blotter());
                     game.forceReload();
                     job.start();
                 }
@@ -512,9 +508,8 @@ public final class Masthead extends JavaPlugin {
                     Say.yellow(sender, hid);
                     if (sender instanceof Player) getLogger().warning(hid);
                 }
-                List<String> restart = restartNeeded(started, settings, startedAliases, aliases());
-                if (!restart.isEmpty()) {
-                    String line = "Restart the server for these changes to take effect: " + String.join(", ", restart) + ".";
+                if (!startedAliases.equals(aliases())) {   // read only at start-up: say so instead of quietly ignoring a change
+                    String line = "Restart the server for these changes to take effect: commands.";
                     Say.yellow(sender, line);
                     if (sender instanceof Player) getLogger().warning(line);
                 }

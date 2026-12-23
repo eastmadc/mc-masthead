@@ -19,6 +19,7 @@ theme, for example *The Daily Cluck*, "a small-town paper for a town that takes 
 - **Obituaries** (the day's deaths, mock-solemn), a **Sports** desk for PvP, two daily **awards** (best play / most chaotic play).
 - A **Police Blotter**: players messing with each other's chests, beds, pets and horses (names and counts, never locations).
   It needs an AI writer: the plain edition has no Blotter.
+  Only chests placed while the Blotter is on have a known owner.
 - A **Building Report**: how many blocks each player placed since the last paper and their top materials, from the
   game's own statistics (never where or when; materials that could hint at a place are never named;
   `features.building-report`). When construction news is on, it takes over: the Building Report is left out while
@@ -76,7 +77,14 @@ about it: right away when the built-in list catches it (even when the AI or the 
 next paper when the AI editor flags it. The push is one fixed sentence (with the player's name, except on Discord),
 never the letter itself. Because of this the mailroom only opens when there is somewhere to send that push (see
 Alerts below).
-Without one, the console says `Mailroom is off: it needs an alert channel ...` and `/letter` says the mailroom is closed.
+When the built-in list catches a letter, the player is also told to talk to someone they trust or to call a crisis
+number. That list knows English phrases only, and a letter that only the AI editor flags does not show this line. The
+default is the US number 988: set the number for your country in `features.crisis-number`.
+This part also works while the mailroom is closed, whatever closed it: nothing is kept for the paper, but the player
+still sees the crisis number, and the owner is alerted if there is an alert channel. To switch that off as well, take
+the permission `masthead.write` away from players.
+Without an alert channel, the console says `Mailroom is off: it needs an alert channel ...` and `/letter` says the
+mailroom is closed.
 The mailroom also stays closed without an AI writer (`writer.mode: none`, `anthropic` with no API key or on Paper below
 1.21.11, or `openai-compatible` without both a `base-url` and a `model`), because only the AI editor prints letters:
 `/masthead status` then shows `Mailroom: off (needs an AI writer)`.
@@ -93,7 +101,7 @@ Get the jar from the [GitHub Releases page](https://github.com/eastmadc/mc-masth
 | Paper 26.3 | 25 | |
 | Purpur 26.3 | 25 | a Paper fork; works the same |
 | Paper 26.4 | 25 | build 57 |
-| Paper 26.4.1 | 25 | builds 72–74 and 83 |
+| Paper 26.4.1 | 25 | builds 72–74, 83 and 88 |
 
 Does **not** run on Spigot or CraftBukkit (Masthead uses Paper's own features, such as rich chat text and the letter
 form), on Folia (Folia only loads plugins built for it), or on vanilla or Fabric servers (they can't run Bukkit plugins).
@@ -232,9 +240,12 @@ two rewrites). Use `writer.mode: none` while you test the layout.
   providers set `price-per-million-input` and `-output`, or the console warns that the budget can't count them.
 - **Construction news** adds at most one more small AI call per published paper, to name the builds (it sees numbers
   and block names only, never player names or places). It is skipped when 10% or less of the monthly budget is left.
-- **Big servers.** There is no player limit. When the day's data is too long for one request, the AI gets the most
-  active players and the quiet ones are left out of its data (never cut in the middle). The owner's notes then say
-  `N quiet players left out of the AI's data`. The checks still use every player's numbers.
+- **Big servers.** There is a player limit: a paper covers at most the 2,000 players whose statistics changed last, and of
+  those only the ones the server still has a name for (`usercache.json`, 1,000 names unless you raise the server's
+  `user-cache-size`). Players who have been away longest are left out. With more than 2,000 players, someone back
+  after a long time gets their first day-by-day numbers a paper later. When the day's data is too long for one request, the
+  AI gets the most active players and the quiet ones are left out of its data (never cut in the middle). The owner's notes
+  then say `N quiet players left out of the AI's data`. The checks still use the numbers of every player the paper covers.
 - **Also set a spend limit with your AI provider** (a monthly spend limit in the Anthropic Console; a credit limit on an OpenRouter
   key). Masthead's count is a guard, not a bill.
 
@@ -463,9 +474,8 @@ from the web log; which player read it goes only to the owner's notification, ne
   day is logged per visitor address, and 4 MB a day in all. Behind a proxy every visitor shares one address, so the
   log stops at 64 KB a day and the reader count is 1 at most, and 0 when the proxy is on the same machine (visits
   from 127.0.0.1 are not counted).
-- With `features.readership: false` there is no log. `web-access.log` is not written, and old ones are deleted at
-  start-up and on `/masthead reload`. `ip-players.txt` is deleted at the next restart (the reload message asks for
-  one).
+- With `features.readership: false` neither is kept. No address is recorded, and old `web-access.log` files and
+  `ip-players.txt` are deleted at start-up and on `/masthead reload`.
 - In `folder` mode, point `web.access-log` at your own web server's log somewhere else. `plugins/Masthead/web-access.log`
   belongs to the plugin: it is trimmed and may be deleted. If that web server empties its log at a restart, that day's
   readers are lost and the owner's note may say 0 readers.
