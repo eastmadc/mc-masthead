@@ -52,7 +52,7 @@ import java.util.regex.Pattern;
  * once through {@link Concerns} (the player's name and a fixed sentence only).
  * The mailroom only opens when there is an alert channel (Settings.Alerts.hasChannel), so a worried letter reaches a person.
  * A worried letter that is not stored (mailroom closed, cooldown, a check failed, a hidden player) still reaches the owner
- * when an alert channel exists, and the player still gets the 988 line.
+ * when an alert channel exists, and the player still gets the help line.
  * Worried-letter pushes per player: the first one of the day always goes at once; after that at most one a minute and
  * {@link #ALERTS_PER_DAY} a day. Later ones are counted and shown in /masthead status (review round 2: one player could
  * otherwise fill the owner's phone). A stored one that was not pushed is still reported at the next edition.
@@ -71,7 +71,6 @@ public final class Mailroom {
     public static final String HIDDEN = "Your name is kept out of the paper on this server, so the mailroom can't take your letters.";
     /** What a player is told when a worried letter is stored: it is never printed, so never promise the paper. */
     public static final String PRIVATE = "Got it. This one stays private: it won't be printed.";
-    public static final String HELP = "If you're going through something real, talk to someone you trust, or call or text 988 any time. It's free.";
     private static final SecureRandom RNG = new SecureRandom();
 
     public record Printed(String name, String kind, String date) {}
@@ -182,7 +181,7 @@ public final class Mailroom {
     }
 
     /**
-     * The checks, then store. A worried letter reaches the owner and the player gets the 988 line whatever the checks
+     * The checks, then store. A worried letter reaches the owner and the player gets the help line whatever the checks
      * say: a stored one is reported by store(), one that was not stored is reported here.
      */
     void submit(String name, UUID uuid, String kind, String raw, java.util.function.Consumer<Component> tell) {
@@ -208,7 +207,14 @@ public final class Mailroom {
             if (r.equals("replaced") && !worried)
                 tell.accept(Component.text("Your new " + (kind.equals("tip") ? "tip" : "letter") + " replaced today's. The editor only reads one per customer.", NamedTextColor.GRAY));
         }
-        if (worried) tell.accept(Component.text(HELP, NamedTextColor.AQUA));
+        if (worried) tell.accept(Component.text(help(settings.get().features().crisisNumber()), NamedTextColor.AQUA));
+    }
+
+    /** Texting, "any time" and "free" are only promised for 988: for another country's number they are not known. */
+    static String help(String number) {
+        return "If you're going through something real, talk to someone you trust, or "
+                + (number.equals(io.github.eastmadc.masthead.config.Settings.US_CRISIS_NUMBER) ? "call or text 988 any time. It's free."
+                : number.isEmpty() ? "call your local emergency number." : "call " + number + ".");
     }
 
     private boolean hidden(String name) {

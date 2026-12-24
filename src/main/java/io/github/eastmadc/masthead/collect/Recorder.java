@@ -42,7 +42,7 @@ import java.util.UUID;
  * events/DATE.jsonl  joins, deaths (with the killer if a player), advancements that the game announces in chat;
  * health/DATE.jsonl  one line a minute: TPS and players online;
  * ip-players.txt     "address name" for readership (only if enabled; stays on the server; never printed in the paper; mode
- *                    600; a pair not seen for 60 days is dropped; deleted at start-up when readership is off).
+ *                    600; a pair not seen for 60 days is dropped; deleted at start-up or reload when readership is off).
  * Writes happen off the main thread; lines are buffered and flushed every 30 s. Files older than 40 days are deleted.
  * Line formats are documented in facts/FORMAT.md (deaths always carry "killer", "" when no player killed them).
  */
@@ -50,7 +50,7 @@ public final class Recorder implements Listener {
     public static final int KEEP_DAYS = 40;
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private final Plugin plugin;
-    private final boolean readership;
+    private volatile boolean readership;   // the background write reads it too
     /** ip-players.txt keeps an address-to-name pair this many days after it was last seen. */
     static final int IP_KEEP_DAYS = 60;
     private final List<String[]> pending = new ArrayList<>();   // {dir, line}
@@ -61,11 +61,26 @@ public final class Recorder implements Listener {
 
     public Recorder(Plugin plugin, boolean readership) {
         this.plugin = plugin;
-        this.readership = readership;
-        if (readership) loadIps();
-        else deleteIps();
+        readership(readership);
         Bukkit.getScheduler().runTaskTimer(plugin, this::sampleHealth, 20L * 60, 20L * 60);
         Bukkit.getScheduler().runTaskTimer(plugin, this::flushAsync, 20L * 30, 20L * 30);
+    }
+
+    /**
+     * features.readership, at start-up and on every reload. On: players who are online already count as seen today. Off: no
+     * address stays, in memory or on disk (the file goes in the background, after a write that is under way).
+     */
+    public void readership(boolean on) {
+        boolean was = readership;
+        readership = on;
+        if (on && !was) {
+            loadIps();
+            for (Player p : Bukkit.getOnlinePlayers()) seen(p);
+        }
+        if (on) return;
+        ipSeen.clear();
+        ipDirty = false;
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, this::deleteIps);
     }
 
     // ------------------------------------------------------------ events
@@ -73,14 +88,15 @@ public final class Recorder implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         add("events", "{\"t\":" + now() + ",\"k\":\"join\",\"p\":" + q(p.getName()) + "}");
-        if (readership) {
-            InetSocketAddress a = p.getAddress();
-            if (a != null && a.getAddress() != null) {
-                String ip = a.getAddress().getHostAddress();
-                LocalDate today = LocalDate.now();
-                if (ip.matches("[0-9a-fA-F:.]{2,45}") && !today.equals(ipSeen.put(ip + " " + p.getName(), today))) ipDirty = true;
-            }
-        }
+        if (readership) seen(p);
+    }
+
+    private void seen(Player p) {
+        InetSocketAddress a = p.getAddress();
+        if (a == null || a.getAddress() == null) return;
+        String ip = a.getAddress().getHostAddress();
+        LocalDate today = LocalDate.now();
+        if (ip.matches("[0-9a-fA-F:.]{2,45}") && !today.equals(ipSeen.put(ip + " " + p.getName(), today))) ipDirty = true;
     }
 
     /**
@@ -221,7 +237,7 @@ public final class Recorder implements Listener {
             File[] old = d.listFiles((x, n) -> n.matches("\\d{4}-\\d\\d-\\d\\d\\.jsonl") && n.compareTo(LocalDate.now().minusDays(KEEP_DAYS) + ".jsonl") < 0);
             if (old != null) for (File o : old) o.delete();
         }
-        if (ips != null) {
+        if (ips != null && readership) {   // switched off since it was handed over: not written
             try {
                 Housekeeping.writePrivate(new File(plugin.getDataFolder(), FactsBuilder.IP_PLAYERS).toPath(), ips);   // 600 from the start
             } catch (IOException e) { plugin.getLogger().warning("ip-players write failed: " + e); }
@@ -267,9 +283,12 @@ public final class Recorder implements Listener {
     }
 
     /** features.readership is off: the address-to-name file has no reason to exist. */
-    private void deleteIps() {
+    private synchronized void deleteIps() {
+        if (readership) return;   // switched on again meanwhile
         try {
-            if (Files.deleteIfExists(new File(plugin.getDataFolder(), FactsBuilder.IP_PLAYERS).toPath()))
+            java.nio.file.Path f = new File(plugin.getDataFolder(), FactsBuilder.IP_PLAYERS).toPath();
+            // .new: left by a server that stopped in the middle of Housekeeping.writePrivate
+            if (Files.deleteIfExists(f.resolveSibling(f.getFileName() + ".new")) | Files.deleteIfExists(f))
                 plugin.getLogger().info("Readership is off: deleted ip-players.txt (player addresses).");
         } catch (IOException e) { plugin.getLogger().warning("ip-players.txt: " + e); }
     }

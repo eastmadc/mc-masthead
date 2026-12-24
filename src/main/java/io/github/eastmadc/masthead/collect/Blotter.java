@@ -16,29 +16,38 @@ import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.AnimalTamer;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerBedEnterEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -50,6 +59,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,16 +83,31 @@ public final class Blotter implements Listener {
     private final Map<UUID, String> names = new HashMap<>();
     private Set<UUID> readLive;   // main thread only: players seen since the current file scan began
     private final Map<UUID, Snapshot> open = new HashMap<>();                  // viewer -> container contents when opened
+    private final List<BukkitTask> timers;
 
-    record Snapshot(String owner, Map<Material, Integer> before, Inventory inv) {}
+    /**
+     * others: whose things are in it; left, right: who placed which half (the same name unless two players' chests joined;
+     * the viewer for a half without a stamp);
+     * before: what each of them had in it; own: what the viewer had on them, kept up to date with what they pick up and
+     * throw away; last, handled: what they had on them at their last click, and how much went through their hands since.
+     */
+    record Snapshot(Set<String> others, String left, String right, Map<String, Map<Material, Integer>> before, Map<Material, Integer> own,
+                    Map<Material, Integer> last, Map<Material, Integer> handled, Inventory inv) {}
 
     public Blotter(org.bukkit.plugin.Plugin plugin) {
         this.plugin = plugin;
         this.ownerKey = new NamespacedKey(plugin, "placed_by");
         refreshOnline();
         refreshHomes();
-        Bukkit.getScheduler().runTaskTimer(plugin, this::refreshOnline, 20L * 60 * 5, 20L * 60 * 5);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::flush, 20L * 60, 20L * 60);
+        timers = List.of(Bukkit.getScheduler().runTaskTimer(plugin, this::refreshOnline, 20L * 60 * 5, 20L * 60 * 5),
+                Bukkit.getScheduler().runTaskTimer(plugin, this::flush, 20L * 60, 20L * 60));
+    }
+
+    /** features.blotter was switched off by a reload: records nothing more; what was counted until now is still written. */
+    public void stop() {
+        HandlerList.unregisterAll(this);
+        timers.forEach(BukkitTask::cancel);
+        flush();
     }
 
     // ------------------------------------------------------------ bookkeeping
@@ -211,7 +236,12 @@ public final class Blotter implements Listener {
         if (st instanceof TileState ts) {
             String id = ts.getPersistentDataContainer().get(ownerKey, PersistentDataType.STRING);
             if (id != null) {
-                try { return names.get(UUID.fromString(id)); } catch (IllegalArgumentException ignored) { }
+                try {
+                    UUID by = UUID.fromString(id);
+                    String name = names.get(by);
+                    Player p = name == null ? Bukkit.getPlayer(by) : null;   // joined for the first time since the last refresh
+                    return p == null ? name : p.getName();
+                } catch (IllegalArgumentException ignored) { }
             }
         }
         return null;
@@ -339,31 +369,100 @@ public final class Blotter implements Listener {
             if (!(ev.getPlayer() instanceof Player a)) return;
             Inventory inv = ev.getInventory();
             InventoryHolder h = inv.getHolder(false);
-            BlockState st = null;
-            if (h instanceof DoubleChest dc) st = dc.getLeftSide(false) instanceof Chest c ? c : null;
-            else if (h instanceof Container c) st = c;
+            BlockState st = null, st2 = null;
+            if (h instanceof DoubleChest dc) {
+                st = dc.getLeftSide(false) instanceof Chest c ? c : null;
+                st2 = dc.getRightSide(false) instanceof Chest c ? c : null;
+            } else if (h instanceof Container c) st = c;
             if (st == null) return;   // not a block container (ender chests, villagers, minecarts... are ignored)
-            String owner = placedBy(st);
-            if (owner == null && h instanceof DoubleChest dc && dc.getRightSide(false) instanceof Chest c2) owner = placedBy(c2);
-            if (owner == null || owner.equals(a.getName())) return;   // no stamp: whose it is is not known, so no line
-            if (farmPart(st.getBlock(), owner) || h instanceof DoubleChest dc2 && dc2.getRightSide(false) instanceof Chest r && farmPart(r.getBlock(), owner)) return;
-            open.put(a.getUniqueId(), new Snapshot(owner, contents(inv), inv));
-            add("opened_container", a.getName(), owner, nice(st.getType()), 1);
+            String me = a.getName(), left = placedBy(st), right = st2 == null ? left : placedBy(st2);
+            if (left == null && right == null) return;   // no stamp: whose it is is not known, so no line
+            // one half without a stamp may be the viewer's own (a chest from before Masthead), so it counts as theirs: no line
+            // about it, none for opening the chest, and what they take from it is never put down to the other half's owner
+            if (left == null) left = me;
+            if (right == null) right = me;
+            Set<String> others = new LinkedHashSet<>();
+            for (String o : new String[]{left, right}) if (!o.equals(me) && !farmPart(st, o) && !farmPart(st2, o)) others.add(o);
+            boolean shared = left.equals(me) || right.equals(me);
+            // their own hopper fills both halves of a chest they share, so what they take from the other half can be theirs
+            if (others.isEmpty() || shared && (farmPart(st, me) || farmPart(st2, me))) return;
+            Map<Material, Integer> own = carried(a, a.getItemOnCursor());
+            open.put(a.getUniqueId(), new Snapshot(others, left, right, halves(inv, left, right), own, new HashMap<>(own), new HashMap<>(), inv));
+            if (!shared) for (String o : others) add("opened_container", me, o, nice(st.getType()), 1);   // going to one's own half is no news
         });
     }
 
+    /** From the ground, not from the container (someone else may have thrown it to them). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent ev) {
+        safe(() -> ground(ev.getEntity(), ev.getItem(), 1));
+    }
+
+    /** Thrown away, not put in the container. Thrown straight out of it, it still counts as taken. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent ev) {
+        safe(() -> ground(ev.getPlayer(), ev.getItemDrop(), -1));
+    }
+
+    private void ground(Entity who, Item item, int sign) {
+        Snapshot s = open.get(who.getUniqueId());
+        if (s == null) return;
+        count(s.own(), item.getItemStack(), sign);
+        count(s.last(), item.getItemStack(), sign);   // so handled() sees what was thrown straight out of the chest
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent ev) {
+        safe(() -> handled(ev.getWhoClicked(), ev.getWhoClicked().getItemOnCursor()));
+    }
+
+    /** The cursor is already empty when this event comes, and the slots are not filled yet. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent ev) {
+        safe(() -> handled(ev.getWhoClicked(), ev.getOldCursor()));
+    }
+
+    /** Between two clicks: what came to the viewer or left them. Every item they move inside the chest goes through their cursor or slots. */
+    private void handled(HumanEntity who, ItemStack cursor) {
+        Snapshot s = open.get(who.getUniqueId());
+        if (s == null || !s.before().containsKey(who.getName())) return;   // only for a chest they share
+        Map<Material, Integer> now = carried(who, cursor);
+        for (Material m : union(s.last(), now)) s.handled().merge(m, Math.abs(change(s.last(), now, m)), Integer::sum);
+        s.last().clear();
+        s.last().putAll(now);
+    }
+
+    /**
+     * Hoppers and other players move items too while a container is open. So a line counts only what both sides show: the
+     * container lost it and this player gained it ("took"), or the other way round ("left"). In a double chest of two
+     * owners only the other owner's half is "the container"; the player's own half counts with what they have on them, as
+     * far as it went through their hands. When the halves of two other owners both changed and together by more than this
+     * player moved, whose items they moved is not known: no line.
+     */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onClose(InventoryCloseEvent ev) {
         safe(() -> {
+            handled(ev.getPlayer(), ev.getPlayer().getItemOnCursor());
             Snapshot s = open.remove(ev.getPlayer().getUniqueId());
             if (s == null || s.inv() != ev.getInventory()) return;
-            Map<Material, Integer> after = contents(ev.getInventory());
+            Map<String, Map<Material, Integer>> after = halves(ev.getInventory(), s.left(), s.right());
+            Map<Material, Integer> own = carried(ev.getPlayer(), ev.getPlayer().getItemOnCursor()), gained = new HashMap<>();
             String a = ev.getPlayer().getName();
-            for (Material m : union(s.before(), after)) {
-                int d = after.getOrDefault(m, 0) - s.before().getOrDefault(m, 0);
-                if (d < 0) add("took_from", a, s.owner(), nice(m), -d);
-                if (d > 0) add("left_in", a, s.owner(), nice(m), d);
+            for (Material m : union(s.own(), own)) gained.put(m, change(s.own(), own, m));
+            if (after.containsKey(a)) for (Material m : union(s.before().get(a), after.get(a))) {
+                int most = s.handled().getOrDefault(m, 0);
+                gained.merge(m, Math.clamp(change(s.before().get(a), after.get(a), m), -most, most), Integer::sum);
             }
+            gained.forEach((m, got) -> {
+                int moved = Math.abs(got), all = 0;
+                Map<String, Integer> whose = new LinkedHashMap<>();   // owner -> how much their half changed the other way
+                for (String o : s.others()) {
+                    int n = -Integer.signum(got) * change(s.before().get(o), after.get(o), m);
+                    if (n > 0) { whose.put(o, n); all += n; }
+                }
+                if (whose.size() > 1 && all > moved) return;
+                whose.forEach((o, n) -> add(got > 0 ? "took_from" : "left_in", a, o, nice(m), Math.min(n, moved)));
+            });
         });
     }
 
@@ -374,7 +473,8 @@ public final class Blotter implements Listener {
      * A hopper, or a container a hopper feeds: a farm's or machine's output, so taking from it is using the farm, not news.
      * A feeding hopper counts only if the owner placed it (or nobody known did): someone else's hopper can't hide a theft.
      */
-    boolean farmPart(Block b, String owner) {
+    boolean farmPart(BlockState st, String owner) {
+        Block b = st == null ? null : st.getBlock();
         if (b == null) return false;
         if (b.getType() == Material.HOPPER) return true;
         for (org.bukkit.block.BlockFace f : FEEDS) {
@@ -388,10 +488,34 @@ public final class Blotter implements Listener {
         return false;
     }
 
-    private static Map<Material, Integer> contents(Inventory inv) {
-        Map<Material, Integer> m = new HashMap<>();
-        for (ItemStack it : inv.getContents()) if (it != null && !it.getType().isAir()) m.merge(it.getType(), it.getAmount(), Integer::sum);
+    /** What each owner has in the container: a double chest's left half comes first. */
+    private static Map<String, Map<Material, Integer>> halves(Inventory inv, String left, String right) {
+        Map<String, Map<Material, Integer>> m = new HashMap<>();
+        m.put(left, new HashMap<>());
+        m.put(right, new HashMap<>());
+        ItemStack[] all = inv.getContents();
+        for (int i = 0; i < all.length; i++) count(m.get(i * 2 < all.length ? left : right), all[i], 1);
         return m;
+    }
+
+    /** Everything a player has on them, with armor, off hand and the item on the cursor. */
+    private static Map<Material, Integer> carried(HumanEntity p, ItemStack cursor) {
+        Map<Material, Integer> m = new HashMap<>();
+        for (ItemStack it : p.getInventory().getContents()) count(m, it, 1);
+        count(m, cursor, 1);
+        return m;
+    }
+
+    /** A bundle counts with what is in it: items go in and out of it with a click. */
+    private static void count(Map<Material, Integer> m, ItemStack it, int sign) {
+        if (it == null || it.getType().isAir()) return;
+        m.merge(it.getType(), sign * it.getAmount(), Integer::sum);
+        if (it.getType().name().endsWith("BUNDLE") && it.getItemMeta() instanceof BundleMeta b)   // the name first: reading every item's meta is slow
+            for (ItemStack in : b.getItems()) count(m, in, sign);
+    }
+
+    private static int change(Map<Material, Integer> before, Map<Material, Integer> after, Material m) {
+        return after.getOrDefault(m, 0) - before.getOrDefault(m, 0);
     }
 
     private static List<Material> union(Map<Material, Integer> a, Map<Material, Integer> b) {

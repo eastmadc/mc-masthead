@@ -216,7 +216,44 @@ public final class MailroomTest {
             gate.room.command(writer, new String[0]);
             check(told.equals(List.of("The mail carrier just left. Try again in a minute.")), "cooldown: told before the form opens: " + told);
         }
+        crisisNumber(root);
         System.out.println("MailroomTest PASS (" + checks + " checks)");
+    }
+
+    /** features.crisis-number from config.yml to the player's chat, read again for every letter (a reload swaps the settings). */
+    static void crisisNumber(Path root) throws Exception {
+        String start = HELP_START + ", talk to someone you trust, or ", us = start + "call or text 988 any time. It's free.",
+                none = start + "call your local emergency number.";
+        Settings[] now = {null};
+        Logger log = Logger.getAnonymousLogger();
+        log.setUseParentHandlers(false);
+        Path dir = Files.createDirectories(root.resolve("crisis"));
+        Mailroom room = new Mailroom(dir.toFile(), log, Runnable::run, () -> now[0], new Concerns(dir, log, a -> null));
+        String[][] rows = {   // config.yml, what the player reads, part of the console's warning ("" = no warning)
+                {"", us, ""}, {"  crisis-number: \"988\"\n", us, ""}, {"  crisis-number: 988\n", us, ""},
+                {"  crisis-number: \"116 123\"\n", start + "call 116 123.", ""}, {"  crisis-number: 112\n", start + "call 112.", ""},
+                {"  crisis-number: \"0116123\"\n", start + "call 0116123.", ""}, {"  crisis-number: \" 13 11 14 or text 0477 13 11 14 \"\n", start + "call 13 11 14 or text 0477 13 11 14.", ""},
+                {"  crisis-number: \"\"\n", none, ""}, {"  crisis-number: \"   \"\n", none, ""},
+                {"  crisis-number: \"\u00a7c116\\n\u00a7k123%s\"\n", start + "call 116 123%s.", ""},
+                {"  crisis-number: 0116123\n", none, "in quotes"}, {"  crisis-number: off\n", none, "in quotes"}, {"  crisis-number: [112]\n", none, "in quotes"},
+                {"  crisis-number: \"none\"\n", none, "needs a phone number"}, {"  crisis-number: \"" + "1".repeat(61) + "\"\n", none, "60 characters"}};
+        for (String[] r : rows) {
+            var c = new org.bukkit.configuration.file.YamlConfiguration();
+            c.loadFromString("tone:\n  audience: all-ages\nfeatures:\n  mailroom: false\n" + r[0]);
+            List<String> warned = new ArrayList<>(), said = new ArrayList<>();
+            now[0] = io.github.eastmadc.masthead.config.SettingsLoader.load(c, warned::add, null);
+            room.submit("Kid_1", UUID.randomUUID(), "letter", "i want to die", (Component m) -> said.add(PlainTextComponentSerializer.plainText().serialize(m)));
+            check(said.equals(List.of(Mailroom.CLOSED, r[1])), "crisis number, " + r[0].strip() + ": " + said);
+            check(r[2].isEmpty() ? warned.isEmpty() : warned.size() == 1 && warned.get(0).startsWith("features.crisis-number: ") && warned.get(0).contains(r[2]),
+                    "crisis number, " + r[0].strip() + ", console: " + warned);
+        }
+        // a config.yml from before the setting gets it as text, so the number stays as it is when the file is written
+        var old = new org.bukkit.configuration.file.YamlConfiguration();
+        old.loadFromString("features:\n  mailroom: true\n");
+        var shipped = new org.bukkit.configuration.file.YamlConfiguration();
+        shipped.loadFromString(Files.readString(Path.of("src/main/resources/config.yml")));
+        io.github.eastmadc.masthead.config.SettingsLoader.addMissing(old, shipped);
+        check(old.saveToString().contains("  crisis-number: '988'\n"), "an old config.yml gets the setting, in quotes");
     }
 
     /** /stats offline reads through the facts' reader (A4); online eggs count every egg, one at a time (A9). */
@@ -306,6 +343,23 @@ public final class MailroomTest {
         g.publicUrl = "";
         g.onCommand(kai, news, "news", new String[] {"qr"});
         check(told.equals(List.of("This server has no web page address yet.")), "/news qr with no web address: " + told);
+        // the typed commands reach a closed mailroom: a worried letter gets the help line and goes to the owner, another one only "closed"
+        World shut = new World(Files.createTempDirectory("mh-shut"), false, true, List.of());
+        var box = InGame.class.getDeclaredField("mailroom");
+        box.setAccessible(true);
+        box.set(g, shut.room);
+        var letter = new org.bukkit.command.Command("letter") {
+            @Override public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) { return true; }
+        };
+        told.clear();
+        g.onCommand(kai, letter, "letter", "i want to die".split(" "));
+        g.onCommand(kai, news, "news", "write i want to die".split(" "));
+        check(told.size() == 4 && told.get(0).equals(Mailroom.CLOSED) && told.get(1).startsWith(HELP_START) && told.subList(2, 4).equals(told.subList(0, 2)) && shut.pushes().size() == 1,
+                "/letter and /news write, closed mailroom, worried: " + told + shut.pushes());
+        told.clear();
+        g.onCommand(kai, letter, "letter", "the farm is cool".split(" "));
+        g.onCommand(kai, letter, "letter", new String[0]);
+        check(told.equals(List.of(Mailroom.CLOSED, Mailroom.CLOSED)), "/letter, closed mailroom, nothing worried: " + told);
         check(g.onTabComplete(kai, news, "news", new String[] {""}).equals(List.of("paper", "write", "build")), "no web address: qr is not offered");
         g.publicUrl = "http://paper.example:8150/";
         check(g.onTabComplete(kai, news, "news", new String[] {""}).equals(List.of("qr", "paper", "write", "build")), "with a web address: qr is offered");

@@ -33,7 +33,6 @@ import org.bukkit.map.MapView;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.command.CommandExecutor;
-import io.github.eastmadc.masthead.collect.Blotter;
 import io.github.eastmadc.masthead.pipeline.State;
 import io.github.eastmadc.masthead.config.Settings;
 
@@ -78,16 +77,14 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
     private MapView qrMap;
     private NamespacedKey paperKey;
     private final Map<String, Long> cooldown = new HashMap<>();   // player + command -> last use
-    private final Blotter blotter;
     private volatile io.github.eastmadc.masthead.construction.Construction construction;   // /news build
 
     // ---------------------------------------------------------------- startup
-    public InGame(JavaPlugin plugin, java.util.function.Supplier<Settings> settings, Mailroom mailroom, Blotter blotter,
+    public InGame(JavaPlugin plugin, java.util.function.Supplier<Settings> settings, Mailroom mailroom,
                   java.util.function.BiConsumer<CommandSender, String[]> admin) {
         this.plugin = plugin;
         this.settings = settings;
         this.mailroom = mailroom;
-        this.blotter = blotter;
         this.admin = admin;
         paperKey = new NamespacedKey(plugin, "edition");
         qr = loadQr();
@@ -415,9 +412,9 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
     }
 
     // ---------------------------------------------------------------- commands
-    /** /news write ... is the same as /letter ... */
+    /** /news write ... is the same as /letter ... A closed mailroom answers for itself: a worried letter gets the help line then too. */
     private void writeLetter(CommandSender sender, String[] args) {
-        if (mailroom == null || !mailroom.enabled()) { sender.sendMessage(Component.text(Mailroom.CLOSED, NamedTextColor.GRAY)); return; }
+        if (mailroom == null) { sender.sendMessage(Component.text(Mailroom.CLOSED, NamedTextColor.GRAY)); return; }
         mailroom.command(sender, args);
     }
 
@@ -426,11 +423,7 @@ public final class InGame implements Listener, TabCompleter, CommandExecutor {
         String name = cmd.getName().toLowerCase(java.util.Locale.ROOT);
         if (name.equals("awards")) { sniffLines().forEach(sender::sendMessage); return true; }
         if (name.equals("stats")) { stats(sender, args.length > 0 ? args[0] : null); return true; }
-        if (name.equals("letter")) {
-            if (mailroom == null || !mailroom.enabled()) sender.sendMessage(Component.text(Mailroom.CLOSED, NamedTextColor.GRAY));
-            else mailroom.command(sender, args);
-            return true;
-        }
+        if (name.equals("letter")) { writeLetter(sender, args); return true; }
         if (name.equals("masthead")) { admin.accept(sender, args); return true; }
         String sub = args.length > 0 ? args[0].toLowerCase(java.util.Locale.ROOT) : "";
         switch (sub) {

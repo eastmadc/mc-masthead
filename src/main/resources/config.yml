@@ -188,12 +188,16 @@ features:
   # exchange), because only the AI editor prints letters. Without both the mailroom stays closed.
   # A player can send at most 6 letters or tips a day.
   mailroom: true
+  # The crisis number a player is told to call when their letter sounds like they are having a hard time (built-in
+  # English phrases only). 988 is the US one: set the number for your country and keep the quotes. "" = "your local
+  # emergency number"; nothing at all after the colon means 988.
+  crisis-number: "988"
   # Police Blotter: count what players do to each other's stuff (names and counts only; never locations).
   blotter: true
   # Count who read the paper (the count goes in the paper; names only to the owner's notification). Player addresses
   # are kept in ip-players.txt for 60 days after they were last seen, and the built-in web server's visitor log
-  # (web-access.log: address, time, page) keeps its lines 60 days. Off = no visitor log (old ones are deleted at
-  # start-up and on reload); ip-players.txt is deleted at the next restart.
+  # (web-access.log: address, time, page) keeps its lines 60 days. Off = neither file is kept (both are deleted at
+  # start-up and on reload).
   readership: true
   join-message: true
   join-delay-seconds: 3

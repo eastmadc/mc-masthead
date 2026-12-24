@@ -169,9 +169,19 @@ public record Settings(Paper paper, Tone tone, Owner owner, Privacy privacy, Sch
     /** mode: builtin|folder|off. publicUrl ends with '/'. accessLog = optional web access log for readership (folder mode). */
     public record Web(String mode, String bind, int port, String folder, String publicUrl, String accessLog) {}
 
-    /** buildingReport: the daily "Building Report" (blocks placed per player, from the stats files; no locations). */
+    public static final String US_CRISIS_NUMBER = "988";
+
+    /**
+     * buildingReport: the daily "Building Report" (blocks placed per player, from the stats files; no locations).
+     * crisisNumber: what a player with a worried letter is told to call; "" = no number is known.
+     */
     public record Features(boolean mailroom, boolean blotter, boolean readership, boolean joinMessage, int joinDelaySeconds,
-                           String healthExtraFile, boolean buildingReport, boolean construction) {
+                           String healthExtraFile, boolean buildingReport, boolean construction, String crisisNumber) {
+        /** With the shipped crisis number. */
+        public Features(boolean mailroom, boolean blotter, boolean readership, boolean joinMessage, int joinDelaySeconds,
+                        String healthExtraFile, boolean buildingReport, boolean construction) {
+            this(mailroom, blotter, readership, joinMessage, joinDelaySeconds, healthExtraFile, buildingReport, construction, US_CRISIS_NUMBER);
+        }
         /** Without construction news (off). */
         public Features(boolean mailroom, boolean blotter, boolean readership, boolean joinMessage, int joinDelaySeconds,
                         String healthExtraFile, boolean buildingReport) {

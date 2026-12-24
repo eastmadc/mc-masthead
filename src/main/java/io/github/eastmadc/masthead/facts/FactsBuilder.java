@@ -62,6 +62,7 @@ public final class FactsBuilder {
     private Stats.Seen seen = new Stats.Seen();
     private boolean joined;
     private java.util.function.Consumer<String> log = l -> { };
+    private java.util.function.ToLongFunction<String> firstPlayed = id -> 0;
     private Map<String, String> marks = MARKS;
     private Set<String> deathTypes = Set.of();
     private boolean deathNamesSkipped, pluginDeaths;
@@ -147,6 +148,12 @@ public final class FactsBuilder {
         return this;
     }
 
+    /** When a player (UUID) first joined this server, 0 when not known. Asked only for the few that a full copy left out. */
+    public FactsBuilder firstPlayed(java.util.function.ToLongFunction<String> firstPlayed) {
+        this.firstPlayed = firstPlayed;
+        return this;
+    }
+
     /** The owner as spelled in game after the last build ("" = no owner, or a hidden one). */
     public String owner() {
         return owner;
@@ -192,7 +199,7 @@ public final class FactsBuilder {
         LinkedHashMap<String, Stats.Row> loaded = Stats.load(todayStats != null ? todayStats : statsDir.resolve(ds), seen = new Stats.Seen());
         statsRows = loaded.size();
         Map<String, Stats.Row> now = hide(loaded, hidden);
-        Map<String, Stats.Row> prev = hasPrev ? hide(Stats.load(statsDir.resolve(snaps.get(snaps.size() - 1)), now, log), hidden) : Map.of();
+        Map<String, Stats.Row> prev = hasPrev ? hide(Stats.load(statsDir.resolve(snaps.get(snaps.size() - 1)), now, log, firstPlayed), hidden) : Map.of();
         boolean weekly = date.getDayOfWeek() == DayOfWeek.SUNDAY;
         Set<String> players = now.keySet();
         for (String p : players) if (p.equalsIgnoreCase(owner)) owner = p;   // owner.name in any case means the in-game name
@@ -234,7 +241,7 @@ public final class FactsBuilder {
         if (weekly && hasPrev) {
             String cut = date.minusDays(7).toString(), base = snaps.get(0);
             for (String s : snaps) if (s.compareTo(cut) <= 0) base = s;
-            Map<String, Stats.Row> wk = Stats.delta(now, hide(Stats.load(statsDir.resolve(base), now, l -> log.accept("week " + l)), hidden), this::blockUse);
+            Map<String, Stats.Row> wk = Stats.delta(now, hide(Stats.load(statsDir.resolve(base), now, l -> log.accept("week " + l), firstPlayed), hidden), this::blockUse);
             week = Stats.rows(wk);
         }
         data.add("week", week);

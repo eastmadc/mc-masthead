@@ -8,7 +8,10 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Copies every player's statistics file (and the server's usercache.json) into stats/DATE/ at edition time, so the paper
@@ -16,6 +19,12 @@ import java.time.LocalDate;
  */
 public final class StatsSnapshot {
     private StatsSnapshot() {}
+
+    /**
+     * A copy holds at most this many player files, the last changed ones: a copy is kept for every day. Stats.load takes a
+     * copy with this many for a full one: raise it only together with a way to tell the full copies made before.
+     */
+    public static final int MAX_FILES = 2000;
 
     /** Main thread: ask the server to write current stats of online players to disk. Call a tick before {@link #copy}. */
     public static void saveOnlinePlayers() {
@@ -56,16 +65,20 @@ public final class StatsSnapshot {
     /** Copies the stats files and usercache.json into out (created if needed). Returns how many player files were copied. */
     public static int copyInto(Path statsFolder, Path serverRoot, Path out) throws IOException {
         Files.createDirectories(out);
-        int n = 0;
+        Map<Path, FileTime> changed = new HashMap<>();   // read once: the server may save a file during the sort
         if (statsFolder != null && Files.isDirectory(statsFolder)) {
             try (var files = Files.list(statsFolder)) {
                 for (Path f : (Iterable<Path>) files::iterator) {
                     String name = f.getFileName().toString();
                     if (!name.matches("[0-9a-f-]{36}\\.json") || !Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS) || Files.size(f) > 4 << 20) continue;
-                    Files.copy(f, out.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-                    if (++n >= 2000) break;
+                    changed.put(f, Files.getLastModifiedTime(f));
                 }
             }
+        }
+        int n = 0;
+        for (Path f : changed.keySet().stream().sorted(java.util.Comparator.comparing(changed::get, java.util.Comparator.reverseOrder())).limit(MAX_FILES).toList()) {
+            Files.copy(f, out.resolve(f.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+            n++;
         }
         Path uc = serverRoot.resolve("usercache.json");
         if (Files.isRegularFile(uc, LinkOption.NOFOLLOW_LINKS) && Files.size(uc) < 4 << 20)

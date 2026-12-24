@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 
 /**
  * Player stats snapshots: Python load_stats(), delta(), leaders(). Each category keeps the file's raw values; the named
@@ -202,9 +203,26 @@ public final class Stats {
      * player who changed name, or whose name fell out of the name cache, is compared with their own old numbers and a
      * lifetime total never reads as one day's. A UUID that is not in today keeps the name it had then (the match by name).
      * Each row filed under a name in today then has its known renames moved and its changed categories rebased (U1).
+     * A full copy left players out (StatsSnapshot.MAX_FILES): whoever of today is missing there and is not new since gets
+     * today's own numbers, so someone back after a long time is not new and has no lifetime total as one day's.
+     * firstPlayed: when a player (UUID) first joined, 0 when not known. Asked only for those missing in a full copy.
      */
+    static LinkedHashMap<String, Row> load(Path dir, Map<String, Row> today, Consumer<String> log, ToLongFunction<String> firstPlayed) {
+        Seen copy = new Seen();
+        LinkedHashMap<String, Row> out = load(dir, today, LISTS, log, copy);
+        if (copy.files < io.github.eastmadc.masthead.collect.StatsSnapshot.MAX_FILES) return out;
+        long made = dir.toFile().lastModified();
+        today.forEach((n, r) -> {
+            if (out.containsKey(n)) return;
+            long first = firstPlayed.applyAsLong(r.uuid);
+            // more play time than fits since then: the server lost the player's data, or it came from another kind of server
+            if (first <= made || r.dbl("play_min") * 60_000 > System.currentTimeMillis() - first) out.put(n, r);
+        });
+        return out;
+    }
+
     static LinkedHashMap<String, Row> load(Path dir, Map<String, Row> today, Consumer<String> log) {
-        return load(dir, today, LISTS, log, null);
+        return load(dir, today, log, id -> 0);
     }
 
     static LinkedHashMap<String, Row> load(Path dir, Map<String, Row> today, Lists lists, Consumer<String> log, Seen seen) {

@@ -2,6 +2,39 @@
 
 Versions marked "private test build" were never published. They are kept here as history.
 
+## 1.1.5
+
+Fixed
+- The Police Blotter no longer blames a player for what a hopper or another player moved while they had someone's chest
+  open. "Took" now needs both sides: the chest lost the items and this player gained them. "Left in" works the same way.
+  Items picked up from the ground or thrown away meanwhile do not count, but items thrown straight out of the chest do.
+  Items moved into or out of a bundle count too.
+- When the chests of two players join into one double chest, the Police Blotter keeps the halves apart: taking from your
+  own half is no news, and taking from the other half is news about its owner. A half whose owner is not known, such as
+  a chest from before Masthead, gets no line. Before, the whole chest counted as one player's.
+- Switching `features.readership` or `features.blotter` on or off takes effect on `/masthead reload`, without a restart.
+  With readership off, `ip-players.txt` (player addresses) is deleted at once and no new address is recorded. Before, both
+  waited for the next restart.
+- A worried letter now gets the crisis number while the mailroom is closed too. If alerts are set up, the owner is told as
+  well. Before, `/letter` only said that the mailroom is closed.
+- On servers with more than 2,000 player statistics files, the paper now reads the ones that changed last. Before, it took
+  2,000 in no particular order, so active players could be missing. Someone back after a long time, who was not in the
+  last paper's copy, gets no day numbers until the next paper, because a lifetime total would read as one day's.
+
+Added
+- `features.crisis-number`: the number a player sees when the built-in list of English phrases catches a worried letter.
+  It was always the US number 988, which stays the default. Set the number for your country.
+
+Changed
+- The README said there is no player limit. It now names both limits: 2,000 statistics files, and the names the server
+  keeps in `usercache.json` (1,000 by default).
+
+Upgrading
+- Keep your existing settings. Masthead adds `features.crisis-number` to your `config.yml` and saves a copy of the old file.
+- The first paper after the update can still print what the old version wrote down for the Police Blotter that day.
+- With more than 2,000 player statistics files, some active players get no day numbers in the first paper after the
+  update and no week numbers in the first Sunday paper, because the old version's copies do not have them.
+
 ## 1.1.4
 
 Fixed

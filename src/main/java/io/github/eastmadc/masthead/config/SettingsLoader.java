@@ -214,7 +214,8 @@ public final class SettingsLoader {
         var features = new Settings.Features(flag(c, "features.mailroom", df.mailroom(), warn) && alerts.hasChannel() && noWriterReason(writer, envKey).isEmpty(), flag(c, "features.blotter", df.blotter(), warn),
                 flag(c, "features.readership", df.readership(), warn), flag(c, "features.join-message", df.joinMessage(), warn),
                 range(c, "features.join-delay-seconds", df.joinDelaySeconds(), 0, 60, warn), c.getString("features.health-extra-file", "").trim(),
-                flag(c, "features.building-report", df.buildingReport(), warn), flag(c, "features.construction", df.construction(), warn));
+                flag(c, "features.building-report", df.buildingReport(), warn), flag(c, "features.construction", df.construction(), warn),
+                crisisNumber(c, df.crisisNumber(), warn));
         if (!web.mode().equals("folder") && !web.accessLog().isEmpty()) warn.accept("web.access-log is only used in folder mode");
         if (web.mode().equals("folder") && web.folder().isEmpty()) warn.accept("web.mode is folder but web.folder is empty; pages won't be published");
         return new Settings(paper, tone, owner, privacy, new Settings.Schedule(time, zone), writer, web, features, alerts, construction(c, warn));
@@ -476,6 +477,21 @@ public final class SettingsLoader {
         v = v.replaceAll("\\p{Cntrl}", " ").strip();
         if (v.length() > max) { warn.accept(k + ": longer than " + max + " characters; cut"); v = v.substring(0, max); }
         return v;
+    }
+
+    /** Never cut and never replaced by the default: a wrong number is worse than none ("" = Mailroom.help names no number). */
+    private static String crisisNumber(ConfigurationSection c, String def, Consumer<String> warn) {
+        String k = "features.crisis-number";
+        Object raw = c.get(k, def);
+        // YAML reads an unquoted 0116123 as octal (40019). Three digits are taken: 112 is far more likely than an octal 0160
+        if (!(raw instanceof String) && !(raw instanceof Integer n && n >= 100 && n <= 999)) {
+            warn.accept(k + ": put the number in quotes (YAML can change it); players see no number");
+            return "";
+        }
+        String v = raw.toString().replaceAll("§.", "").replaceAll("\\p{Cntrl}", " ").strip();
+        if (v.isEmpty() || v.length() <= 60 && v.matches(".*\\p{Nd}.*")) return v;
+        warn.accept(k + ": needs a phone number, 60 characters at most; players see no number");
+        return "";
     }
 
     private static String word(ConfigurationSection c, String k, String def, Consumer<String> warn) {
