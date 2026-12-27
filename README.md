@@ -467,7 +467,7 @@ notice in chat, which is usually the second paper after it.
 Everything stays in `plugins/Masthead/`, apart from what "What leaves your server" lists below. Readership counts come
 from the web log; which player read it goes only to the owner's notification, never into the paper.
 
-**Addresses** never leave the server, and are kept only while `features.readership` is on:
+**Addresses** that Masthead records never leave the server, and are kept only while `features.readership` is on:
 - `ip-players.txt`: the address each player joined from, kept 60 days after that player last joined from it.
 - `web-access.log` (and `web-access.log.1`): each visitor's address, the time and the page. Only the built-in web
   server writes it. Lines are removed after 60 days (in the daily clean-up after a published paper). At most 64 KB a
@@ -558,7 +558,8 @@ Masthead has no telemetry, no update check and no bStats. This is everything it 
 - If your players are under 18, check your AI provider's rules for products used by minors: you are the operator. Or
   use a model on your own machine.
 - Your ntfy topic name works like a password: anyone who knows it can read your alerts. Pick a long, random one.
-- IP addresses never leave the server.
+- IP addresses and build positions that Masthead records never leave the server. But letters, tips and your owner column
+  notes (`lore`) are sent to the AI as written, with any address or position in them.
 - The web page is not sent anywhere, but with `web.mode: builtin` anyone who can reach its port (8150 by default) can
   open it. See "Web page" above.
 - The build-kinds call (construction news, AI writers only) sends numbers and block names under stand-in letters:

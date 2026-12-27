@@ -70,8 +70,9 @@ Masthead can use AI to write the paper. Here is exactly how:
   built-in word filter. A draft that fails is rewritten up to two times. If it still fails, Masthead drops the
   failing part, and if that does not work either, the plain paper prints instead. The check is not perfect: it does
   not check every small number or sentence.
-- **What the AI sees.** Player names and their game stats for the day, and letters with the sender's name. Never IP
-  addresses and never the position of a build. Letters that match a short built-in list of worry phrases, and
+- **What the AI sees.** Player names and their game stats for the day, and letters with the sender's name. Masthead
+  leaves out the IP addresses and build positions it records. But letters, tips and your owner column notes are sent as
+  written, with any address or position in them. Letters that match a short built-in list of worry phrases, and
   letters or tips that name a hidden player as a whole word, are never sent. Every other letter can be sent, including ones the AI
   editor then flags as worried.
 - **Players under 18.** If your players are under 18, check your AI provider's rules for products used by minors: you
@@ -89,8 +90,8 @@ Masthead has no telemetry, no update check and no bStats.
 | Your AI provider (or whatever your own program contacts) | Only with an AI writer | The day's facts (player names, stats, deaths, PvP, blotter names and counts, build counts, your owner column notes). Letters with the sender's name, and news tips without it. Letters that match a short built-in list of worry phrases, and letters or tips that name a hidden player as a whole word, are never sent; every other letter can be. |
 | Your ntfy topic or Discord webhook | Only if you set alerts | A short summary when the paper is out, the names of yesterday's readers and letter counts. With construction news on: "Building check" lines (who broke about how many blocks of whose build, also for players who chose `/news build private`, never for hidden players) and new or cleared build names with their builders. An alert when a letter sounds worried; the writer's name goes to ntfy only, never to Discord. |
 
-IP addresses never leave the server. The alerts name players, so keep the Discord channel private and the ntfy topic
-long and random.
+IP addresses that Masthead records never leave the server. The alerts name players, so keep the Discord channel private
+and the ntfy topic long and random.
 
 ### Install
 
